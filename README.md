@@ -62,7 +62,9 @@ python tools/field_test.py
 
 The browser suite uses installed Chrome on Windows and Chromium on Linux. It exercises isolated browser storage, network loss, simulated camera input, actual QR exports, conflicting offers and encrypted reconnection. Physical lens, glare and autofocus performance require phone trials.
 
-The flood scene is an original Blender scene. Regenerate the included WebP with `uv run --no-project --python 3.11 --with bpy==4.5.3 python tools/venue.py`. Three.js animates the volunteer at runtime. **Explore 3D** loads the Blender geometry for a rotatable, zoomable exercise. To regenerate the mesh, run the same command with `--mesh` after the script name. The export encodes world-space triangles in millimetres with RGB colors and gzip compression.
+The current Flood Valley model is generated entirely in [Blender Python](tools/flood_valley.py). Run `uv run --no-project --python 3.11 --with bpy==4.5.3 python tools/flood_valley.py --site --glb` from the repository root. Without flags, the script creates a scene and renders an overview. Preview mode uses 64 samples at 1280 × 720. Disable it for 256 samples at 1920 × 1080.
+
+**Explore 3D** displays the model in Three.js. Local files include a gzip stream of vertex colors and coordinates (RGB8 and signed little-endian XYZ centimetres), sampled paths and four Cycles renders. Choose **Blender render** for the procedural materials and atmospheric lighting. The optional GLB uses simplified material colors. The unbaked procedural graphs are available in the generated Blender project.
 
 Run `python tools/pair_test.py` with the local server running to test nearby exchange between isolated browser sessions with web requests blocked after loading.
 

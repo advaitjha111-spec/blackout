@@ -199,8 +199,14 @@ export function terrain(el) {
     if (lab && !step) turn = 1.89;
     if (pos > 1) turn = 0.15;
     phase += Math.abs(delta) * Math.PI * 16;
-    actor.style.left = (pos > 1 ? 77 + 3 * (pos - 1) : 23 + 54 * pos) + "%";
-    actor.style.top = (pos > 1 ? 50 + 14 * (pos - 1) : 68 - 18 * pos) + "%";
+    actor.style.left =
+      (pos > 1
+        ? 71 + 3 * (pos - 1)
+        : 35.6 + 28.7 * pos + 6.7 * Math.max(0, (pos - 0.76) / 0.24)) + "%";
+    actor.style.top =
+      (pos > 1
+        ? 41 + 16 * (pos - 1)
+        : 49.2 - pos - 7.2 * Math.max(0, (pos - 0.76) / 0.24)) + "%";
     if (lab && step === 11 && el.dataset.complete === "true")
       caption = "Both receipts verified";
     if (label.textContent !== caption) label.textContent = caption;

@@ -853,17 +853,40 @@ async function navigate() {
     $("orbit").onclick = async () => {
       show(
         "Flood valley",
-        `<div id="valley"><canvas id="world" aria-label="Interactive flood relief route"></canvas><span id="location3d">Loading terrain…</span></div>
- <div class="views"><button id="fly">Pause</button><button>Overview</button><button>River Camp</button><button>Warehouse</button><button>Hill Camp</button></div><p>Drag to orbit · Pinch or scroll to zoom. This fictional route demonstrates a handoff.</p>`,
+        `<div id="valley"><canvas id="world" aria-label="Interactive flood relief route"></canvas><img id="still" hidden alt=""><span id="location3d">Loading terrain…</span></div>
+ <div class="views"><button id="fly">Pause</button><button>Overview</button><button>River Camp</button><button>Warehouse</button><button>Hill Camp</button></div><div class="views extras"><button id="render3d">Blender render</button><button id="overlay3d" aria-pressed="false">Show route</button></div><p>Drag to orbit · Pinch or scroll to zoom. This fictional route demonstrates a handoff.</p>`,
       );
       const canvas = $("world");
       try {
         const scene = await import("./world.js");
         if (canvas.isConnected) await scene.openWorld(canvas);
       } catch {
-        if (canvas.isConnected)
-          $("valley").parentElement.textContent =
-            "3D needs WebGL 2 and the offline terrain file. Close to use the illustrated route.";
+        if (!canvas.isConnected) return;
+        $("location3d").hidden =
+          $("fly").hidden =
+          $("overlay3d").hidden =
+          $("render3d").hidden =
+            true;
+        $("still").hidden = false;
+        $("valley").parentElement.querySelector("p").textContent =
+          "Live 3D is unavailable here. Select a location to view a Blender render.";
+        const tabs = [
+          ...document.querySelectorAll(".views:not(.extras) button"),
+        ].slice(1);
+        tabs.forEach(
+          (tab, i) =>
+            (tab.onclick = () => {
+              $("still").src =
+                "./" +
+                ["overview", "RiverCamp", "Warehouse", "HillCamp"][i] +
+                ".webp";
+              $("still").alt = tab.textContent;
+              tabs.forEach((b) =>
+                b.setAttribute("aria-pressed", String(b === tab)),
+              );
+            }),
+        );
+        tabs[0].click();
       }
     };
   if (el)
