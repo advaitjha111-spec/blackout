@@ -6,7 +6,15 @@ import "@fontsource-variable/space-grotesk/index.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { $, icon, show, close, toast, fail, esc, finger } from "./ui.js";
-import { random, fold, frames, sign, read, matches } from "./relay.js";
+import {
+  comparisonCode,
+  random,
+  fold,
+  frames,
+  sign,
+  read,
+  matches,
+} from "./relay.js";
 import { myKey, all, save, clear } from "./store.js";
 import { paint, scan, capture } from "./qr.js";
 import { connect } from "./sync.js";
@@ -142,6 +150,7 @@ async function merge(list, remote = false, expected) {
   if (!fresh.length) return 0;
   await save(fresh, expected);
   events = await all();
+  invalidateReport();
   changes?.postMessage("reload");
   if (!remote && $("findCamp")) {
     $("findCamp").value = "";
@@ -630,6 +639,22 @@ function offerStatus(o) {
     ? o.count + " of " + o.qty + " received"
     : o.qty + " " + o.state;
 }
+function comparison(target, records) {
+  comparisonCode(records)
+    .then((code) => {
+      if (target.isConnected) target.textContent = code;
+    })
+    .catch(() => {
+      target.textContent = "Unavailable";
+    });
+}
+function invalidateReport() {
+  if ($("shiftCode")) {
+    $("shiftCode").textContent = "Records changed";
+    $("csv").disabled = true;
+    $("reportNote").textContent = "Reopen Shift handover for current totals.";
+  }
+}
 function card(c, alternatives) {
   const mine = c.pub === id.pub;
   const delivered = c.arrived >= c.qty;
@@ -654,7 +679,8 @@ function card(c, alternatives) {
  ${c.offers.map((o) => `<div class="entry"><div><b>${offerStatus(o)}</b>${owner(o)}</div>${o.state === "promised" ? (mine ? `<button class="outline" data-act="received" data-offer="${o.id}">Received</button>` : o.pub === id.pub ? `<button class="outline" data-act="withdraw" data-offer="${o.id}">Withdraw</button>` : "") : ""}</div>`).join("")}
  ${c.excess ? "" : `<p class="nextAction">${next}</p>`}
  <div class="actions"><button class="dark" data-act="show">${icon("qr")} Show QR</button>
- ${!mine && c.open ? '<button class="outline" data-act="offer">Offer supplies</button>' : ""}</div></article>`;
+ ${!mine && c.open ? '<button class="outline" data-act="offer">Offer supplies</button>' : ""}</div>
+ <details class="compareCopy"><summary>Compare this request <code></code></summary><p>Compare the code on both phones. If it differs, exchange missing updates or use Nearby sync. Matching codes compare saved records only.</p></details></article>`;
 }
 function reportDesk(cards) {
   const gaps = cards.filter((c) => c.open);
@@ -664,7 +690,7 @@ function reportDesk(cards) {
   );
   show(
     "Shift handover",
-    `<p>This phone only · ${cards.length} requests. A request can appear in several groups.</p>
+    `<section class="shiftCheck"><small>${icon("relay")} ${events.length} signed records</small><code id="shiftCode">Comparing…</code><p id="reportNote">Compare this code only if both phones should hold the same records. If it differs, sync and check again.</p></section><p>This phone only · ${cards.length} requests. A request can appear in several groups.</p>
  ${[
    ["Still needed", gaps, (c) => c.open],
    ["Extra offers or deliveries", overlaps, (c) => c.excess],
@@ -682,6 +708,7 @@ function reportDesk(cards) {
  <p>CSV includes all local requests and camp names. Keep it private. It cannot restore signed records.</p>
  <button id="csv" class="dark wide">Download CSV</button>`,
   );
+  comparison($("shiftCode"), events);
   $("csv").onclick = () => {
     const rows = [
       [
@@ -751,6 +778,19 @@ function desk() {
  <button id="scan">${icon("scan")}<b>I have a QR code</b><span>Read a request, offer or receipt with a camera or saved image.</span><strong>Scan a code →</strong></button></div><button class="outline" id="setup">Set up another phone ${icon("phone")}</button></div>`
  }
  <p class="hint">For supply coordination only. This cannot contact emergency services. QR codes are public. Use desk aliases and public pickup points. Device signatures cannot verify someone’s real identity.</p>`;
+  const grouped = new Map();
+  for (const record of events) {
+    if (!grouped.has(record.root)) grouped.set(record.root, []);
+    grouped.get(record.root).push(record);
+  }
+  app
+    .querySelectorAll(".supply")
+    .forEach((row) =>
+      comparison(
+        row.querySelector(".compareCopy code"),
+        grouped.get(row.dataset.id),
+      ),
+    );
   $("profileBtn").onclick = setAlias;
   if ($("findCamp")) {
     const apply = () => {
@@ -1005,6 +1045,7 @@ if (changes)
   changes.onmessage = async (e) => {
     if (e.data === "clear") disconnect();
     events = await all();
+    invalidateReport();
     if (route === "desk") desk();
     else if (route === "dashboard") dashboard();
     peer?.flush();

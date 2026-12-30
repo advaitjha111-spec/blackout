@@ -58,6 +58,8 @@ const topics = [
   [
     "Hand over a shift",
     [
+      "Compare the code below the same request on both phones. Different codes mean the saved records differ. Exchange missing codes in both directions.",
+      "Use the Shift handover code to compare entire desks. A match cannot prove physical delivery or reveal an update neither phone has seen.",
       "Scan missing updates first. Reports only include records on this phone.",
       "Open <b>Shift handover</b> to review open requests and download a CSV.",
     ],

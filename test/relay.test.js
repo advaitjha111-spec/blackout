@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  comparisonCode,
   identity,
   matches,
   sign,
@@ -96,4 +97,15 @@ test("a final short delivery reopens the gap and survives QR replay", async () =
     await assert.rejects(read(packet([req, x, invalid])));
     assert.equal(fold([req, x, invalid])[0].arrived, 0);
   }
+});
+
+test("desk comparison ignores order and repeats but detects a missing receipt or different supplier", async () => {
+  const before = await comparisonCode([req, x]);
+  assert.equal(before, await comparisonCode([x, req, x]));
+  assert.notEqual(before, await comparisonCode([req, y]));
+  assert.notEqual(before, await comparisonCode([req, x, receipt]));
+  assert.equal(
+    await comparisonCode([req, x, receipt]),
+    await comparisonCode([receipt, x, req]),
+  );
 });

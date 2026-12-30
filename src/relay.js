@@ -245,3 +245,17 @@ export function frames(card, facts) {
   }
   return out.length ? out : [packet([card])];
 }
+
+// A quick, order-independent comparison for operators, never an authorization check.
+export async function comparisonCode(records) {
+  const ids = [...new Set(records.map((record) => record.id))].sort();
+  const bytes = new TextEncoder().encode(JSON.stringify(ids));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest.slice(0, 6), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  )
+    .join("")
+    .toUpperCase()
+    .match(/.{4}/g)
+    .join(" ");
+}
