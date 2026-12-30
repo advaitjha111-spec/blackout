@@ -20,6 +20,7 @@ with sync_playwright() as p:
         tab.screenshot(path="artifacts/" + name + ".png")
     tab.set_viewport_size({"width": 1366, "height": 900})
     tab.locator('nav a[href="#lab"]').click()
+    tab.locator("#tourMode").click()
     tab.locator("#advance").wait_for(timeout=4500)
     for i in range(1, 11):
         tab.locator("#advance").click()

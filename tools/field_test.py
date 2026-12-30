@@ -62,6 +62,7 @@ def review(chrome):
     expect(t.locator("#new")).to_be_visible()
     click(t, ".brand")
     click(t, ".intro .outline")
+    click(t, "#tourMode")
     click(t, "#play")
     expect(t.locator("#step")).to_have_text("Step 1 of 10")
     click(t, "#play")
@@ -84,9 +85,26 @@ def review(chrome):
         for page in ("guide", "privacy", "lab"):
             click(t, f'a[href="#{page}"]')
             expect(
-                t.locator(".reading" if page != "lab" else "#advance")
+                t.locator(".reading" if page != "lab" else "#compare")
             ).to_be_visible()
             assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for amount, expected in [
+            (12, "4 extra"),
+            (1, "7 short"),
+            (8, "Exactly enough"),
+        ]:
+            t.locator("#supplyRange").press("Home")
+            for _ in range(amount - 1):
+                t.locator("#supplyRange").press("ArrowRight")
+            click(t, "#compare")
+            expect(t.locator("#balance")).to_have_text(expected)
+            click(t, "#again")
+            expect(t.locator("#checkResult")).to_contain_text("added 0 records")
+            click(t, "#alter")
+            expect(t.locator("#checkResult")).to_contain_text("Rejected")
+            assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        shot(t, f"challenge{width}")
+        click(t, "#tourMode")
         for step in range(1, 11):
             click(t, "#advance")
             expect(t.locator("#step")).to_have_text(f"Step {step} of 10")
@@ -101,6 +119,7 @@ def review(chrome):
             click(t, "#advance")
             expect(t.locator("#new")).to_be_visible()
             click(t, 'nav a[href="#lab"]')
+            click(t, "#tourMode")
         click(t, "#reset")
         expect(t.locator("#step")).to_have_text("Step 0 of 10")
         click(t, 'nav a[href="#home"]')
@@ -115,7 +134,7 @@ def review(chrome):
     click(t, '.reading a[href="#privacy"]')
     click(t, 'nav a[href="#guide"]')
     click(t, '.reading a[href="#lab"]')
-    expect(t.locator("#play")).to_be_visible()
+    expect(t.locator("#compare")).to_be_visible()
     assert not errors, errors
     t.close()
     print(

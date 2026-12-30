@@ -1,3 +1,4 @@
+import { drill } from "./drill.js";
 import { identity, sign, fold, packet, read } from "./relay.js";
 import { paint, decode } from "./qr.js";
 import { map, $, esc, icon } from "./ui.js";
@@ -16,9 +17,10 @@ export async function lab() {
     receipt;
   const root = $("app");
   if (location.hash !== "#lab") return () => {};
-  root.innerHTML = `<div class="title"><div><h1>Relay lab<span>.</span></h1></div><div class="actions"><button id="reset" class="outline">Reset</button><button class="primary" id="play">${icon("play")} Run demo</button></div></div>
- <div class="lab"><div>${map()}<div class="nodes">${labels.map((l, i) => `<div><small>${l}</small><b id="summary${i}">No records</b><p id="count${i}"></p></div>`).join("")}</div></div>
- <section class="panel labpanel"><small id="step"></small><h2 id="story"></h2><p id="explain"></p>
+  root.innerHTML = `<div class="title labtitle"><h1>Relay lab</h1><div class="switch"><button id="testMode" aria-pressed="true">Try it yourself</button><button id="tourMode" aria-pressed="false">Guided demo</button></div></div>
+ <div class="lab"><div>${map()}<div class="nodes">${labels.map((l, i) => `<div><small>${l}</small><b id="summary${i}"></b><p id="count${i}"></p></div>`).join("")}</div></div>
+ <section class="panel labpanel" id="challenge"></section>
+ <section class="panel labpanel" id="tour" hidden><div class="actions"><button id="reset" class="outline">Reset</button><button class="primary" id="play">${icon("play")} Run demo</button></div><small id="step"></small><h2 id="story"></h2><p id="explain"></p>
  <div class="raster"><canvas id="raster"></canvas><div><small>QR verification</small><p id="evidence">Ready to generate a signed request.</p></div></div>
  <button id="advance" class="dark wide">Next step →</button><ol id="history"></ol></section></div>
  <p class="hint">Three temporary browser identities. Every handoff renders and decodes a real QR image in memory. No cameras or network calls. Sample records never enter your field desk.</p>`;
@@ -67,12 +69,12 @@ export async function lab() {
       },
     ],
     [
-      "A → B · Pick up",
+      "The courier scans the request",
       "The courier scans the gate screen. The browser checks the signature before storing the request.",
       () => send(0, 1, [req]),
     ],
     [
-      "B → C · Carry",
+      "The depot receives the request",
       "The courier reaches the depot and shows its copy. Gate 3 and the depot never have to meet.",
       () => send(1, 2, [req]),
     ],
@@ -91,12 +93,12 @@ export async function lab() {
       },
     ],
     [
-      "C → B · Spot the overlap",
+      "The courier finds four extra",
       "The courier scans the depot offer. Both commitments survive the merge. The desk flags the extra four.",
       () => send(2, 1, [req, y]),
     ],
     [
-      "B → C · Resolve",
+      "The courier withdraws four",
       "The courier withdraws its four. The depot verifies the withdrawal. Neither side can cancel the other’s pledge.",
       async () => {
         const drop = record(
@@ -107,12 +109,12 @@ export async function lab() {
       },
     ],
     [
-      "B → A · Bring the pledge back",
+      "The offer reaches Gate 3",
       "The courier carries the depot pledge to Gate 3. Promised supplies are still separate from confirmed deliveries.",
       () => send(1, 0, [req, y]),
     ],
     [
-      "A → B · Sign for delivery",
+      "Gate 3 signs for delivery",
       "In this scenario 12 torches arrive. Gate 3 signs the receipt and hands it to the courier.",
       async () => {
         receipt = record(
@@ -123,18 +125,16 @@ export async function lab() {
       },
     ],
     [
-      "B → C · Delivery reconciled",
+      "All three desks agree",
       "All three desks now report 12 received. No server saw a request. Try it with real phones in Field desk.",
       () => send(1, 2, [req, y, receipt]),
     ],
   ];
-  function draw() {
-    $("map").dataset.step = step;
-    $("map").dataset.paused = "no";
-    logs.forEach((log, i) => {
+  function renderDesks(records, preview) {
+    records.forEach((log, i) => {
       const [c] = fold([...log.values()]);
       $("summary" + i).textContent = !c
-        ? "No records"
+        ? ["12 needed", "4 available", preview + " available"][i]
         : c.excess
           ? c.excess + " extra"
           : c.arrived
@@ -143,8 +143,15 @@ export async function lab() {
               ? c.pledged + " offered"
               : c.qty + " needed";
       $("summary" + i).classList.toggle("warn", !!c?.excess);
-      $("count" + i).textContent = log.size + " signed records";
+      $("count" + i).textContent = log.size
+        ? log.size + (log.size === 1 ? " record" : " records")
+        : "Before scan";
     });
+  }
+  function draw() {
+    $("map").dataset.step = step;
+    $("map").dataset.paused = "no";
+    renderDesks(logs, 12);
     const [title, copy] = step
       ? steps[step - 1]
       : [
@@ -188,7 +195,7 @@ export async function lab() {
       return;
     }
     busy = true;
-    const controls = [$("play"), $("advance"), $("reset")];
+    const controls = [$("play"), $("advance"), $("reset"), $("testMode")];
     controls.forEach((b) => (b.disabled = true));
     try {
       await steps[step][2]();
@@ -233,7 +240,30 @@ export async function lab() {
   $("reset").onclick = () => {
     if (!busy) reset();
   };
-  reset();
+  const challenge = $("challenge"),
+    tour = $("tour"),
+    scene = $("map");
+  const refresh = drill(challenge, devices, (records, n, preview) => {
+    if (!active || challenge.hidden) return;
+    renderDesks(records, preview);
+    scene.dataset.step = n;
+    scene.dataset.paused = "no";
+  });
+  function mode(guided) {
+    stop();
+    challenge.hidden = guided;
+    tour.hidden = !guided;
+    $("testMode").setAttribute("aria-pressed", String(!guided));
+    $("tourMode").setAttribute("aria-pressed", String(guided));
+    if (guided) reset();
+    else refresh();
+  }
+  $("testMode").onclick = () => {
+    if (challenge.hidden) mode(false);
+  };
+  $("tourMode").onclick = () => {
+    if (tour.hidden) mode(true);
+  };
   return () => {
     active = false;
     stop();
