@@ -109,6 +109,7 @@ async function merge(list, remote = false, expected) {
     $("filter").value = "all";
   }
   if (route === "desk") desk();
+  else if (route === "dashboard") dashboard();
   peer?.flush();
   if (!remote) channel?.sync();
   return fresh.length;
@@ -433,6 +434,7 @@ function disconnect() {
   link = "";
   connection = "Local only";
   if (route === "desk") desk();
+  else if (route === "dashboard") dashboard();
 }
 function localSync() {
   if (peer) {
@@ -471,6 +473,7 @@ function localSync() {
         if (peer !== session) return;
         if (!up) peer = null;
         if (route === "desk") desk();
+        else if (route === "dashboard") dashboard();
         if ($("pairFlow") || $("pairCode") || $("endPeer")) close();
         toast(message);
       },
@@ -755,29 +758,71 @@ function desk() {
       );
   };
 }
+function dashboard() {
+  const cards = fold(events);
+  app.innerHTML = `<section class="overview"><p>${esc(alias)} · This phone</p><h1>Dashboard</h1>
+<div class="metrics">${[
+    ["Open needs", (c) => c.open],
+    ["Awaiting delivery", (c) => c.pledged],
+    ["Surplus", (c) => c.excess],
+  ]
+    .map(
+      ([label, test]) =>
+        `<div><strong>${cards.filter(test).length}</strong>${label}</div>`,
+    )
+    .join("")}</div>
+${[
+  ["new", "New request", "Tell other teams what your camp needs"],
+  ["scan", "Scan a QR", "Read a request, offer or receipt"],
+  ["nearby", "Nearby sync", "Pair two phones on the same network"],
+  ["", "View field desk", cards.length + " requests on this phone"],
+]
+  .map(
+    ([key, label, note]) =>
+      `<a href="#desk" data-tool="${key}"><b>${label}</b><span>${note}</span>↗</a>`,
+  )
+  .join("")}</section>`;
+  app.onclick = (e) => {
+    const link = e.target.closest("[data-tool]");
+    if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey)
+      pendingTool = link.dataset.tool;
+  };
+}
+let pendingTool = "";
 async function navigate() {
   close();
   dispose();
   endLab();
   app.onclick = null;
   route = location.hash.slice(1) || "home";
-  if (!["desk", "lab", "guide", "privacy", "home"].includes(route))
+  if (!["dashboard", "desk", "lab", "guide", "privacy", "home"].includes(route))
     route = "home";
   document.body.dataset.page = route;
-  $("navLearn").onclick =
+  document.querySelector("nav").innerHTML = (
     route === "home"
-      ? (e) => {
-          e.preventDefault();
-          $("learn").click();
-        }
-      : null;
+      ? [
+          ["lab", "Flood drill"],
+          ["guide", "Field guide"],
+        ]
+      : [
+          ["dashboard", "Dashboard"],
+          ["desk", "Field desk"],
+          ["lab", "Flood drill"],
+          ["guide", "Guide"],
+        ]
+  )
+    .map(([key, label]) => `<a href="#${key}">${label}</a>`)
+    .join("");
+  const tool = pendingTool;
+  pendingTool = "";
   document
     .querySelectorAll("nav a")
     .forEach((a) =>
       a.setAttribute("aria-current", a.hash === "#" + route ? "page" : "false"),
     );
   const titles = {
-    guide: "How to use",
+    dashboard: "Dashboard",
+    guide: "Field guide",
     privacy: "Privacy policy",
     desk: "Field desk",
     lab: "Flood drill",
@@ -785,7 +830,7 @@ async function navigate() {
   document.title =
     (titles[route] || "Offline relief coordination") + " | BLACKOUT";
   window.scrollTo(0, 0);
-  if (route === "desk") {
+  if (route === "desk" || route === "dashboard") {
     try {
       if (!id) {
         id = await myKey();
@@ -793,7 +838,10 @@ async function navigate() {
           localStorage.getItem("bo-label") || "Desk " + finger(id).slice(-4);
       }
       events = await all();
-      if (route === "desk") desk();
+      if (route === "desk") {
+        desk();
+        if (tool) $(tool)?.click();
+      } else if (route === "dashboard") dashboard();
     } catch {
       app.innerHTML =
         "<h2>Local storage unavailable</h2><p>Use a modern browser on HTTPS with site data enabled.</p>";
@@ -850,10 +898,10 @@ async function navigate() {
         tabs[0].click();
       }
     };
-  if ($("map"))
+  if (el)
     import("./terrain.js")
       .then((m) => {
-        if (el.isConnected) dispose = m.terrain(el);
+        if (el.isConnected) dispose = m.terrain(el.closest(".journey") || el);
       })
       .catch(() => {});
 }
@@ -862,6 +910,7 @@ if (changes)
     if (e.data === "clear") disconnect();
     events = await all();
     if (route === "desk") desk();
+    else if (route === "dashboard") dashboard();
     peer?.flush();
     channel?.sync();
   };

@@ -1,16 +1,33 @@
 """Extract a transparent tabletop view of the Cycles scene for the introduction."""
 
 # isort: off
+import json
 from pathlib import Path
 
 import bpy
 import bmesh
 from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
 
 root = Path.cwd()
 bpy.ops.wm.open_mainfile(filepath=str(root / "artifacts/Flood-valley.blend"))
 s = bpy.context.scene
 s.render.film_transparent = True
+s.collection.children["Characters"].hide_render = True
+paths = json.loads((root / "public/paths.json").read_text())
+
+
+def project():
+    bpy.context.view_layer.update()
+
+    def screen(x, y, z):
+        v = world_to_camera_view(s, s.camera, Vector((x, y, z)))
+        return [round(v.x * 100, 4), round((1 - v.y) * 100, 4)]
+
+    return [[screen(*v) for v in leg] for leg in paths]
+
+
+drill = project()
 s.render.resolution_x = 1360
 s.render.resolution_y = 1120
 s.render.image_settings.file_format = "WEBP"
@@ -23,6 +40,9 @@ s.camera.data.ortho_scale = 59
 s.camera.location = (-21, -49, 44)
 s.camera.rotation_euler = (
     (Vector((0, 0, 0.55)) - s.camera.location).to_track_quat("-Z", "Y").to_euler()
+)
+(root / "public/crossing.json").write_text(
+    json.dumps({"home": project()[0], "lab": drill}, separators=(",", ":"))
 )
 for o in list(s.objects):
     if o.type != "MESH":

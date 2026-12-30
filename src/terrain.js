@@ -2,7 +2,7 @@ import * as T from "three";
 
 // The camera matches the Blender orthographic view. Only the relief team needs a
 // live WebGL surface; the buildings and their shadows are baked into venue.webp.
-function volunteer(canvas) {
+function volunteer(canvas, lab) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!gl) return null;
   const renderer = new T.WebGLRenderer({
@@ -13,8 +13,8 @@ function volunteer(canvas) {
   });
   renderer.setSize(192, 192, false);
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-1.55, 1.55, 1.55, -1.55, 0.1, 50);
-  camera.position.set(0, 18, 22);
+    camera = new T.OrthographicCamera(-1.55, 1.55, 1.55, -1.55, 0.1, 100);
+  camera.position.set(...(lab ? [-2, 35, 39] : [-21, 43.45, 49]));
   camera.lookAt(0, 0, 0);
   const sun = new T.DirectionalLight(0xfff0d8, 2.55);
   sun.position.set(-4, 7, 3);
@@ -106,11 +106,20 @@ export function terrain(el) {
   const lab = !!el.closest(".lab");
   let model;
   try {
-    model = volunteer(actor.querySelector("canvas"));
+    model = volunteer(actor.querySelector("canvas"), lab);
   } catch {
     /* CSS marker on devices without WebGL */
   }
   actor.classList.toggle("marker", !model);
+  let screen;
+  const controller = new AbortController();
+  fetch("./crossing.json", { signal: controller.signal })
+    .then((r) => r.json())
+    .then((data) => {
+      screen = lab ? data.lab : [data.home];
+      request();
+    })
+    .catch(() => {});
   let visible = false,
     paused = reduced.matches && !lab,
     frame = 0,
@@ -150,7 +159,7 @@ export function terrain(el) {
   }
   function tick(now) {
     frame = 0;
-    if (!visible || document.hidden) return;
+    if (!visible || document.hidden || !screen) return;
     const dt = last ? Math.min(65, now - last) : 0;
     last = now;
     const old = pos;
@@ -175,41 +184,39 @@ export function terrain(el) {
       if (stops[step] === stops[step - 1] || !step) caption = titles[step];
     } else {
       if (!paused) elapsed += dt;
-      const t = elapsed % 14400;
-      const back = t >= 7200,
-        u = t % 7200;
-      const a = smooth(Math.max(0, Math.min(1, (u - 1300) / 5400)));
-      pos = back ? 1 - a : a;
-      caption =
-        u < 1300
-          ? back
-            ? "Scanning the offer"
-            : "Scanning the request"
-          : u < 6700
-            ? back
-              ? "Returning with the offer"
-              : "Carrying the camp request"
-            : back
-              ? "At River Camp"
-              : "At the warehouse";
-      turn = (back ? -1 : 1) * 1.89 * (2 * smooth(Math.min(1, u / 850)) - 1);
+      const back = elapsed % 18400 >= 9200;
+      const u = elapsed % 9200;
+      // Cross at a steady speed with a brief planted turn at either end.
+      const t = Math.max(0, Math.min(1, (u - 800) / 8200));
+      const ease =
+        t < 0.08
+          ? (t * t) / 0.16
+          : t > 0.92
+            ? 0.92 - (1 - t) ** 2 / 0.16
+            : t - 0.04;
+      pos = ((back ? 1 - ease / 0.92 : ease / 0.92) * 55) / 80;
+      turn = (back ? -1 : 1) * Math.PI * (smooth(Math.min(1, u / 750)) - 0.5);
     }
     const delta = pos - old;
     if (lab && Math.abs(delta) > 0.000001) turn = delta > 0 ? 1.89 : -1.25;
     if (lab && !step) turn = 1.89;
     if (pos > 1) turn = 0.15;
-    phase += Math.abs(delta) * Math.PI * 16;
-    actor.style.left =
-      (pos > 1
-        ? 71 + 3 * (pos - 1)
-        : 35.6 + 28.7 * pos + 6.7 * Math.max(0, (pos - 0.76) / 0.24)) + "%";
-    actor.style.top =
-      (pos > 1
-        ? 41 + 16 * (pos - 1)
-        : 49.2 - pos - 7.2 * Math.max(0, (pos - 0.76) / 0.24)) + "%";
+    phase += Math.abs(delta) * (lab ? 78 : 57);
+    const leg = pos > 1 ? 1 : 0;
+    const samples = screen[leg];
+    const at = Math.max(
+      0,
+      Math.min(samples.length - 1, (pos - leg) * (samples.length - 1)),
+    );
+    const idx = Math.min(samples.length - 2, Math.floor(at));
+    const [x, y] = samples[idx].map(
+      (n, k) => n + (samples[idx + 1][k] - n) * (at - idx),
+    );
+    actor.style.left = x + "%";
+    actor.style.top = y + "%";
     if (lab && step === 11 && el.dataset.complete === "true")
       caption = "Both receipts verified";
-    if (label.textContent !== caption) label.textContent = caption;
+    if (label && label.textContent !== caption) label.textContent = caption;
     model?.pose(
       phase,
       Math.min(1, (Math.abs(delta) * 6200) / Math.max(dt, 1)),
@@ -218,6 +225,7 @@ export function terrain(el) {
     if (lab ? pos !== to && el.dataset.paused !== "yes" : !paused) request();
   }
   button.hidden = lab;
+  if (!lab) button.hidden = false;
   playLabel();
   button.onclick = () => {
     paused = !paused;
@@ -245,6 +253,7 @@ export function terrain(el) {
   }
   document.addEventListener("visibilitychange", resume);
   return () => {
+    controller.abort();
     cancelAnimationFrame(frame);
     view.disconnect();
     state.disconnect();

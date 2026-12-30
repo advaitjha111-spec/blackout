@@ -1738,7 +1738,7 @@ body {
   cursor: zoom-in;
   z-index: 0;
 }
-.island img {
+.island .cut {
   width: 105%;
   max-width: none;
   position: absolute;
@@ -1746,8 +1746,8 @@ body {
   filter: drop-shadow(0 18px 16px #00000088) contrast(1.12);
   transition: transform 0.5s ease;
 }
-.island:hover img,
-.island:focus-visible img {
+.island:hover .cut,
+.island:focus-visible .cut {
   transform: translateY(-5px) scale(1.045);
 }
 .island span {
@@ -1987,7 +1987,7 @@ dialog {
     margin: 19px 0 22px;
     font-size: 17px;
   }
-  #orbit.island {
+  .journey {
     width: min(100%, 50vh);
     margin: 18px auto 14px;
   }
@@ -2047,15 +2047,15 @@ dialog {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .island img {
+  .island .cut {
     transition: none;
   }
-  .island:hover img {
+  .island:hover .cut {
     transform: none;
   }
 }
 
-.island img {
+.island .cut {
   filter: grayscale(1) drop-shadow(0 18px 16px #0008) contrast(1.09);
 }
 .venue,
@@ -2095,7 +2095,7 @@ input[type="checkbox"] {
   .opening .intro {
     animation: arrive 0.56s ease-out both;
   }
-  .island img {
+  .island .cut {
     animation: arrive 0.8s ease-out both;
   }
   #exercise h3 {
@@ -2136,7 +2136,242 @@ nav a[href="#lab"] {
   }
 }
 @media (max-width: 540px) {
-  .island img {
+  .island .cut {
     width: 100%;
+  }
+}
+
+.journey {
+  position: relative;
+  isolation: isolate;
+}
+.journey .motion {
+  position: absolute;
+  right: 1%;
+  top: 1%;
+  color: white;
+  background: #111;
+  border: 1px solid #505050;
+  border-radius: 40px;
+  min-height: 38px;
+  font-size: 12px;
+  padding: 8px 13px;
+}
+.journey .motion:hover {
+  background: #fff;
+  color: #111;
+}
+.cut {
+  display: block;
+}
+.cut img {
+  display: block;
+  width: 100%;
+}
+.cut .walker {
+  width: 11%;
+  left: 38.12%;
+  top: 52.14%;
+  filter: drop-shadow(0 1px 1px #fff7);
+}
+.walker {
+  transform: translate(-50%, -73%);
+}
+.walker:before {
+  left: 36%;
+  top: 68%;
+  width: 31%;
+  height: 10%;
+  background: #1119;
+}
+.walker.marker:after {
+  border-color: #fff;
+}
+@media (max-width: 540px) {
+  .cut .walker {
+    width: 14%;
+  }
+}
+.lessonBody > p {
+  max-width: 46ch;
+  margin: 24px auto;
+  font-size: 19px;
+  line-height: 1.5;
+}
+.loads {
+  display: flex;
+  gap: 3px;
+  max-width: 570px;
+  margin: 36px auto 0;
+  height: 62px;
+}
+.loads i {
+  flex: 1;
+  background: #ddd;
+  transition:
+    background 0.2s,
+    transform 0.25s;
+  transform-origin: bottom;
+  transform: scaleY(0.16);
+}
+.loads .fixed,
+.loads .filled,
+.loads .extra {
+  transform: none;
+  background: #888;
+}
+.loads .filled {
+  background: #111;
+}
+.loads .extra {
+  background: repeating-linear-gradient(
+    135deg,
+    #222 0 2px,
+    transparent 2px 6px
+  );
+}
+.loads i:nth-child(21) {
+  margin-left: 5px;
+}
+#stock {
+  width: 100%;
+}
+#outcome {
+  margin: 8px 0;
+}
+.handoff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8vw;
+  align-items: center;
+  min-height: 65svh;
+}
+.handoff #feedback,
+.handoff #steps li,
+.handoff .outline {
+  color: white;
+}
+.handoff #steps li {
+  border-color: #555;
+}
+.handoff #steps .done,
+.handoff #steps li[aria-current] {
+  border-color: white;
+}
+.handoff .choices,
+.handoff #exercise .actions {
+  justify-content: start;
+}
+#sampleCode {
+  margin: 20px 0;
+}
+#sampleCode:empty {
+  display: none;
+}
+#sampleCode canvas {
+  background: white;
+  padding: 5px;
+}
+#returnOffer {
+  text-decoration: underline;
+}
+.overview {
+  max-width: 920px;
+  margin: 6vh auto;
+}
+.overview h1 {
+  font-size: clamp(48px, 7vw, 100px);
+  letter-spacing: -0.075em;
+  margin: 12px 0 36px;
+}
+.metrics {
+  display: flex;
+  background: #111;
+  color: white;
+  padding: 4vw 0;
+  margin-bottom: 28px;
+}
+.metrics div {
+  flex: 1;
+  padding: 0 3vw;
+}
+.metrics div + div {
+  border-left: 1px solid #555;
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(32px, 4vw, 60px);
+}
+.overview a {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  align-items: center;
+  border-bottom: 1px solid #ccc;
+  padding: 24px 0;
+  gap: 8px;
+}
+.overview a:hover b {
+  text-decoration: underline;
+}
+.overview a span {
+  color: #555;
+}
+@media (max-width: 800px) {
+  .handoff {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  [data-page="home"] .top nav a[href="#guide"] {
+    display: none;
+  }
+  .overview a {
+    grid-template-columns: 1fr auto;
+  }
+  .overview a span {
+    grid-row: 2;
+  }
+  .metrics {
+    font-size: 13px;
+  }
+  body:not([data-page="home"]) .top nav a {
+    font-size: 13px;
+  }
+  body:not([data-page="home"]) .top nav {
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  [data-page="home"] .top nav {
+    display: none;
+  }
+  [data-page="home"] .top .enter {
+    margin-left: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro > * {
+    animation: rise 0.7s both;
+  }
+  .intro h1 {
+    animation-delay: 0.1s;
+  }
+  .intro p:last-of-type {
+    animation-delay: 0.2s;
+  }
+  .intro .actions {
+    animation-delay: 0.3s;
+  }
+  #exercise > * {
+    animation: rise 0.4s both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }

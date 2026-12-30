@@ -50,10 +50,12 @@ def review(chrome):
     assert t.locator(".island img").evaluate(
         "async img=>{await img.decode();return img.naturalWidth>0}"
     )
-    click(t, ".intro a[href='#desk']")
+    click(t, ".enter")
+    click(t, "[data-tool=new]")
+    click(t, "#close")
     expect(t.locator("#new")).to_be_visible()
     click(t, ".brand")
-    click(t, ".walk a[href='#lab']")
+    click(t, "nav a[href='#lab']")
     click(t, "#tourMode")
     click(t, "#play")
     expect(t.locator("#step")).to_have_text("Step 1 of 10")
@@ -62,11 +64,10 @@ def review(chrome):
     click(t, "#play")
     expect(t.locator("#step")).to_have_text("Step 2 of 10", timeout=9000)
     click(t, "#reset")
-    click(t, 'nav a[href="#home"]')
+    click(t, ".brand")
     for width in (390, 1366):
         t.set_viewport_size({"width": width, "height": 844})
         click(t, "#learn")
-        click(t, "#nextLesson")
         stock = t.locator("#stock")
         expect(stock).to_be_visible()
         stock.press("End")
@@ -80,7 +81,7 @@ def review(chrome):
         expect(stock).to_have_value("150")
         click(t, "#balanceOffer")
         expect(t.locator("#outcome")).to_contain_text("70 stay")
-        click(t, "#nextLesson")
+        click(t, "#sendOffer")
         click(t, "[data-count='80']")
         expect(t.locator("#feedback")).to_contain_text("promise")
         click(t, "[data-count='60']")
@@ -97,7 +98,9 @@ def review(chrome):
         for page in ("guide", "privacy", "lab"):
             click(
                 t,
-                f'.walk a[href="#{page}"]' if page == "guide" else f'a[href="#{page}"]',
+                f'footer a[href="#{page}"]'
+                if page != "lab"
+                else 'nav a[href="#lab"]',
             )
             expect(
                 t.locator(".reading" if page != "lab" else "#compare")
@@ -179,8 +182,8 @@ def review(chrome):
             click(t, "#tourMode")
         click(t, "#reset")
         expect(t.locator("#step")).to_have_text("Step 0 of 10")
-        click(t, 'nav a[href="#home"]')
-    click(t, '.walk a[href="#guide"]')
+        click(t, ".brand")
+    click(t, 'footer a[href="#guide"]')
     click(t, '.reading a[href="#desk"]')
     expect(t.locator("#new")).to_be_visible()
     click(t, 'footer a[href="#privacy"]')
