@@ -96,6 +96,21 @@ def review(chrome):
         click(t, "#learn")
         stock = t.locator("#stock")
         expect(stock).to_be_visible()
+        expect(t.locator("#sendOffer")).to_be_enabled()
+        if width == 390:
+            click(t, "#sendOffer")
+            expect(stock).to_have_value("80")
+            click(t, "[data-count='60']")
+            click(t, "#retryLesson")
+            t.locator("#trace").scroll_into_view_if_needed()
+            click(t, "#replayRoute")
+            expect(t.locator("#steps li").nth(1)).to_have_attribute(
+                "aria-current", "step", timeout=9000
+            )
+            click(t, "#pauseRoute")
+            click(t, "#steps li:nth-child(4) button")
+            expect(t.locator("#exercise h3")).to_contain_text("20 are still needed")
+            click(t, "#returnOffer")
         stock.press("End")
         expect(t.locator("#outcome")).to_contain_text("70 extra")
         stock.press("Home")

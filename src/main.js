@@ -24,7 +24,7 @@ let id,
   cache = false,
   route = "",
   dispose = () => {},
-  endLab = () => {};
+  endPage = () => {};
 const changes =
   typeof BroadcastChannel === "function"
     ? new BroadcastChannel("blackout")
@@ -78,7 +78,10 @@ if ("serviceWorker" in navigator && !import.meta.env.DEV) {
       statusLabel();
     }
   });
-  navigator.serviceWorker.addEventListener("controllerchange", warm);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (cache) toast("Update saved. Reload when you finish this handoff.");
+    warm();
+  });
   window.addEventListener("online", () => (cache ? warm() : prepare()));
   if (navigator.serviceWorker.controller) warm();
   prepare();
@@ -853,7 +856,7 @@ let pendingTool = "";
 async function navigate() {
   close();
   dispose();
-  endLab();
+  endPage();
   app.onclick = null;
   route = location.hash.slice(1) || "home";
   if (!["dashboard", "desk", "lab", "guide", "privacy", "home"].includes(route))
@@ -944,10 +947,11 @@ async function navigate() {
     app.innerHTML = route === "guide" ? guide : privacy;
     return;
   }
-  if (route === "lab") endLab = await lab();
+  if (route === "lab") endPage = await lab();
   else {
-    home(app);
+    endPage = home(app);
     if (location.hash === "#learn") $("learn").click();
+    if (location.hash === "#handoff") $("trace").scrollIntoView();
   }
   const el = $("map") || $("orbit");
   if (el)

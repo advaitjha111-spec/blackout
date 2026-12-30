@@ -33,9 +33,9 @@ export function home(app) {
  <div class="track"><span id="parcel" aria-hidden="true"></span></div>
  <div><svg viewBox="0 0 96 76" aria-hidden="true"><path d="M4 66h88M10 66V30L48 9l38 21v36M5 27 48 3l43 24M24 66V33h48v33M24 41h48M24 49h48M36 66V55h12v11M48 55h12v11"/></svg>Warehouse</div>
  </div>
- <div class="routeCaption"><b id="routeLabel"></b><button id="replayRoute">Replay ↻</button></div>
+ <div class="routeCaption"><b id="routeLabel"></b><button id="pauseRoute">Pause</button><button id="replayRoute">Replay ↻</button></div>
  <details id="practiceCode" hidden><summary>View practice QR</summary><div id="sampleCode"></div></details></div>
- <div><ol id="steps"><li>Request</li><li>Offer</li><li>Receive</li><li>Check</li></ol><div id="exercise"></div>
+ <div><ol id="steps">${["Request", "Offer", "Receive", "Check"].map((label) => `<li><i aria-hidden="true"></i><button>${label}</button></li>`).join("")}</ol><div id="exercise"></div><button class="primary" id="returnOffer">Try it yourself ↑</button>
  <p id="feedback" role="status"></p></div></div>
  </section>`;
   const el = app.querySelector("#lesson"),
@@ -61,38 +61,119 @@ export function home(app) {
     const data = decodePractice(qr);
     return read(data);
   }
+  const preview = [
+    [
+      "Request → 200 blankets",
+      "Camp asks for 200.",
+      "River Camp sends a signed request to the warehouse.",
+    ],
+    [
+      "← 80 promised",
+      "The warehouse offers 80.",
+      "Another team has promised 120. Together, the two offers cover all 200.",
+    ],
+    [
+      "← 60 delivered",
+      "Only 60 arrive.",
+      "Camp counts the blankets and signs a receipt for the 60 it received.",
+    ],
+    [
+      "Receipt → 60 received",
+      "20 are still needed.",
+      "The receipt replaces the offer. With 120 still on the way, the gap reopens.",
+    ],
+  ];
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const parcel = get("parcel"),
+    pause = get("pauseRoute"),
+    replay = get("replayRoute");
+  const steps = [...app.querySelectorAll("#steps li")];
+  let current = 0,
+    demo = true,
+    paused = motion.matches,
+    visible = false,
+    trip,
+    clock;
+  function syncPlayback() {
+    pause.textContent = paused ? "Play" : "Pause";
+    for (const animation of [trip, clock]) {
+      if (!animation || animation.playState === "finished") continue;
+      if (!visible || document.hidden || (paused && demo)) animation.pause();
+      else animation.play();
+    }
+  }
+  function run() {
+    trip?.cancel();
+    clock?.cancel();
+    const inbound = current === 1 || current === 2;
+    if (!motion.matches) {
+      trip = parcel.animate(
+        [{ left: inbound ? "100%" : "0%" }, { left: inbound ? "0%" : "100%" }],
+        { duration: 3500, easing: "ease-in-out" },
+      );
+    }
+    if (demo) {
+      clock = steps[current].firstElementChild.animate(
+        [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+        { duration: 5300, fill: "forwards" },
+      );
+      clock.onfinish = () => {
+        if (demo && el.isConnected) showPreview((current + 1) % 4);
+      };
+    }
+    syncPlayback();
+  }
   function stage(index, body) {
     if (!el.isConnected) return;
-    app.querySelectorAll("#steps li").forEach((li, i) => {
+    current = index;
+    steps.forEach((li, i) => {
       li.classList.toggle("done", i < index);
+      li.querySelector("button").disabled = !demo;
       if (i === index) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
-    const inbound = index === 1 || index === 2;
-    get("routeLabel").textContent = [
-      "Request → 200 blankets",
-      "← Signing offer",
-      "← 80 promised",
-      "Receipt → 60 received",
-    ][index];
-    get("practiceCode").hidden = index < 2;
+    get("steps").classList.toggle("preview", demo);
+    pause.hidden = !demo;
+    get("routeLabel").textContent =
+      !demo && index === 1 ? "Signing offer…" : preview[index][0];
+    get("practiceCode").hidden = demo || index < 2;
     get("practiceCode").open = false;
-    const parcel = get("parcel");
-    parcel.innerHTML = index >= 3 ? "✓" : icon("box");
-    parcel.classList.toggle("inbound", inbound);
-    const play = () => {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      parcel.getAnimations().forEach((a) => a.cancel());
-      parcel.animate(
-        [{ left: inbound ? "100%" : "0%" }, { left: inbound ? "0%" : "100%" }],
-        { duration: 1800, easing: "ease-in-out" },
-      );
-    };
-    get("replayRoute").onclick = play;
-    if (index) play();
+    parcel.innerHTML = icon(["paper", "qr", "box", "check"][index]);
+    parcel.classList.toggle("inbound", index === 1 || index === 2);
     panel.innerHTML = body;
     status.textContent = "";
+    run();
   }
+  function showPreview(index) {
+    const [, title, copy] = preview[index];
+    stage(index, `<h3>${title}</h3><p>${copy}</p>`);
+  }
+  steps.forEach(
+    (li, index) =>
+      (li.querySelector("button").onclick = () => {
+        paused = true;
+        showPreview(index);
+      }),
+  );
+  pause.onclick = () => {
+    paused = !paused;
+    syncPlayback();
+  };
+  replay.onclick = () => {
+    if (demo) {
+      paused = false;
+      showPreview(0);
+    } else run();
+  };
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
+    },
+    { threshold: 0.25 },
+  );
+  observer.observe(get("steps"));
+  document.addEventListener("visibilitychange", syncPlayback);
   function forward(fn) {
     const b = get("nextLesson");
     b.onclick = async () => {
@@ -131,7 +212,10 @@ export function home(app) {
           ? "River Camp still needs " + -delta + "."
           : "Exactly 200 promised. 70 stay at the warehouse.";
     get("balanceOffer").textContent = delta ? "Balance load" : "Reset offer";
-    get("sendOffer").disabled = !!delta;
+    get("sendOffer").disabled = false;
+    get("sendOffer").textContent = delta
+      ? "Balance & sign 80 ↓"
+      : "Sign offer ↓";
   };
   get("balanceOffer").onclick = () => {
     slider.value = slider.value === "80" ? 150 : 80;
@@ -139,24 +223,25 @@ export function home(app) {
   };
   slider.oninput();
 
+  const back = get("returnOffer");
+  back.onclick = () => jump(el);
   function begin() {
-    stage(
-      0,
-      '<h3>80 blankets left to cover.</h3><p>Another team has promised 120. Can the warehouse cover the rest?</p><button class="primary" id="returnOffer">Set your offer ↑</button>',
-    );
-    get("returnOffer").onclick = () => jump(el);
+    demo = true;
+    paused = motion.matches;
+    back.hidden = false;
     qr.remove();
+    showPreview(0);
   }
   begin();
-  const observer = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) {
-      observer.disconnect();
-      if (get("returnOffer")) get("replayRoute").click();
-    }
-  });
-  observer.observe(get("parcel"));
   get("sendOffer").onclick = async () => {
+    if (slider.valueAsNumber !== 80) {
+      slider.value = 80;
+      slider.oninput();
+    }
+    demo = false;
+    back.hidden = true;
     const send = get("sendOffer");
+    send.textContent = "Signing…";
     send.disabled = slider.disabled = get("balanceOffer").disabled = true;
     jump(get("trace"));
     stage(1, "<h3>Signing offer…</h3>");
@@ -255,5 +340,12 @@ export function home(app) {
       slider.disabled = get("balanceOffer").disabled = false;
       slider.oninput();
     }
+  };
+  return () => {
+    demo = false;
+    observer.disconnect();
+    trip?.cancel();
+    clock?.cancel();
+    document.removeEventListener("visibilitychange", syncPlayback);
   };
 }
