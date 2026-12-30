@@ -201,6 +201,64 @@ for x, y in [(-0.3, 5.3), (1.1, -6.2)]:
     box(x, y, 0.26, 0.68, 1.87, 0.08, ink, b=0.04)
     for d in (-0.54, 0.54):
         box(x, y + d, 0.36, 0.9, 0.25, 0.08, wood)
+
+
+def field_mesh():
+    """Bake evaluated world-space triangles into compact millimetre coordinates."""
+    import gzip
+    import struct
+
+    # Add depth behind the original fixed-camera crop for the orbit view.
+    for side in (-1, 1):
+        for i in range(9):
+            tree(
+                side * random.uniform(11.4, 16),
+                random.uniform(-7, 7),
+                random.uniform(2, 4),
+            )
+    # Relief truck beside the warehouse, parked clear of the footbridge.
+    box(10.5, 0.7, 0.88, 1.5, 2.35, 1.42, white, b=0.11)
+    box(10.5, -1.1, 0.73, 1.5, 1.2, 1.1, orange, b=0.12)
+    box(10.5, -1.68, 0.94, 1.24, 0.08, 0.45, ink)
+    box(10.5, -1.75, 0.34, 1.6, 0.14, 0.16, steel)
+    for side in (-1, 1):
+        box(10.5 + side * 0.52, -1.72, 0.54, 0.25, 0.06, 0.14, white)
+        box(10.5 + side * 0.76, 0.65, 0.97, 0.04, 2.2, 0.24, orange)
+        for y in (-1.1, 1.23):
+            wheel = post(10.5 + side * 0.73, y, 0.31, 0.32, 0.19, ink)
+            wheel.rotation_euler.y = math.pi / 2
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    data = bytearray()
+    for obj in scene.objects:
+        if obj.type not in {"MESH", "FONT"}:
+            continue
+        evaluated = obj.evaluated_get(graph)
+        mesh = evaluated.to_mesh()
+        mesh.calc_loop_triangles()
+        color = bytes.fromhex(obj.data.materials[0].name)
+        points = []
+        for vertex in mesh.vertices:
+            x, y, z = obj.matrix_world @ vertex.co
+            points.append(
+                struct.pack("<hhh", round(x * 1000), round(z * 1000), round(-y * 1000))
+            )
+        for triangle in mesh.loop_triangles:
+            data.extend(color)
+            for index in triangle.vertices:
+                data.extend(points[index])
+        evaluated.to_mesh_clear()
+    print("Blender objects", len(scene.objects), "triangles", len(data) // 21)
+    Path("public/field.mesh").write_bytes(gzip.compress(data, compresslevel=6, mtime=0))
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--mesh" in sys.argv:
+        field_mesh()
+        raise SystemExit(0)
+
 bpy.ops.object.light_add(type="SUN", rotation=(0.52, -0.82, -0.28))
 sun = bpy.context.object
 sun.data.energy = 3.1

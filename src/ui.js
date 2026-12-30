@@ -40,6 +40,6 @@ export function map() {
  <img class="venue" src="./venue.webp" alt="Fictional flood scene with two camps, a raised bridge and a relief warehouse">
  <svg class="road" viewBox="0 0 600 400" aria-hidden="true"><path d="M138 272 L462 200" stroke="#4b5147" stroke-width="2.6" stroke-dasharray="6 7"/><g fill="#ff561a" stroke="white" stroke-width="3"><circle cx="138" cy="272" r="7"/><circle cx="462" cy="200" r="7"/></g><path class="diversion" d="M462 200 L480 256" stroke="#ff5312" stroke-width="5" stroke-dasharray="6 4"/></svg>
  <div class="walker"><canvas aria-hidden="true"></canvas></div>
- <figcaption><span class="trip">River Camp</span><button class="motion" type="button">Pause</button></figcaption>
+ <button id="orbit" type="button">Explore 3D</button><figcaption><span class="trip">River Camp</span><button class="motion" type="button">Pause</button></figcaption>
  </figure>`;
 }

@@ -5,6 +5,9 @@ export const guide = `
 <p>Use this for routine relief supplies on existing, approved trips between camps and warehouses. Never cross floodwater to carry a message. Each phone keeps its own copy. A scan carries an update only as far as the next phone.</p>
 <h2>Before you lose signal</h2>
 <p>Open BLACKOUT online on each phone. Tap the status at the top to show a setup QR for another phone. Wait for <b>Offline ready</b>, then switch to airplane mode and reload to check. Stay in the same browser. Avoid private tabs.</p>
+<h2>Sync two trusted desks nearby</h2>
+<p>Use the same Wi-Fi or hotspot. If you switch to airplane mode, turn Wi-Fi back on. On both phones open <b>Field desk → Nearby sync</b>. Choose <b>Invite another phone</b> on the first and <b>Scan an invitation</b> on the second. On the first, tap <b>Scan reply</b> and scan the second screen. Wait for both desks to say <b>Nearby connected</b>.</p>
+<p>All records now sync both ways. Compare the totals before disconnecting. Keep the tabs open and screens awake. Reloading or losing the connection requires pairing again. If the network isolates devices or the browser blocks local connections, use individual QR codes below.</p>
 <h2>Try a handoff with two phones</h2>
 <ol>
 <li><b>Ask for supplies.</b> On the first phone, open <a href="#desk">Field desk</a> and tap <b>New request</b>. Enter River Camp, blankets and 200. Show the QR to the volunteer.</li>
@@ -32,6 +35,8 @@ export const privacy = `
 <p>The scanner processes camera frames and imported images on your device. BLACKOUT does not upload the images, request GPS access or use advertising trackers. The flood exercise uses fictional camps and simulated deliveries.</p>
 <h2>What others can see</h2>
 <p>Shared codes contain the request details, times, desk labels, public keys and signatures, plus the selected offer and any receipt or withdrawal. A signature establishes which device key signed an update. It cannot verify a person’s identity or prove a delivery happened.</p>
+<h2>Nearby sync</h2>
+<p>Pairing shares network connection details with the other phone. Keep both invitation and reply private. Paired browsers exchange all existing and new signed records directly using an encrypted WebRTC channel. No relay server is configured for this mode. Only pair with trusted people. Either desk can retain and later share the records.</p>
 <h2>What happens online</h2>
 <p>When you load the site, the hosting provider receives connection information such as your IP address. The relay also uses network addresses for rate limits. <a href="https://render.com/privacy" rel="noopener" target="_blank">Render’s privacy policy ↗</a></p>
 <p>Choosing <b>Connect &amp; sync all</b> shares your entire desk, including imported records, with the channel. Records are encrypted in your browser. Everyone with the channel key can read and contribute. The server sees encrypted records, access credentials derived from the key, record counts and timing. Keep the channel key private.</p>

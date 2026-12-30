@@ -8,6 +8,12 @@ BLACKOUT is an offline prototype for coordinating routine supplies on existing r
 
 ![River Camp, Hill Camp and the warehouse in a fictional flood drill](public/venue.webp)
 
+## Automatic sync with a nearby desk
+
+Load this version on both phones. Leave local Wi-Fi enabled on the same network or hotspot. Internet access is optional after setup. In **Field desk → Nearby sync**, invite from A, scan on B and scan B’s reply on A. Check both screens say **Nearby connected**. New signed records sync automatically in both directions. Confirm the totals on both phones before leaving. Use **Manage → Disconnect nearby** to end sharing.
+
+This mode shares the entire desk with one other browser, including imported data. Keep the pairing codes private. It uses WebRTC with host candidates and no STUN, TURN or signaling server. It does not discover strangers or run as a background Bluetooth service. Both tabs must stay open. Reloading requires a new pairing. Some browsers, VPNs and guest networks block direct connections. Use individual QR handoffs in that case.
+
 ## Try it with two phones
 
 1. Open the field desk on both phones in a regular browser with internet access. Wait for **Offline ready** on each. Turn on airplane mode and reload both.
@@ -56,6 +62,8 @@ python tools/field_test.py
 
 The browser suite uses installed Chrome on Windows and Chromium on Linux. It exercises isolated browser storage, network loss, simulated camera input, actual QR exports, conflicting offers and encrypted reconnection. Physical lens, glare and autofocus performance require phone trials.
 
-The flood scene is an original Blender scene. Regenerate the included WebP with `uv run --no-project --python 3.11 --with bpy==4.5.3 python tools/venue.py`. Three.js animates the volunteer at runtime.
+The flood scene is an original Blender scene. Regenerate the included WebP with `uv run --no-project --python 3.11 --with bpy==4.5.3 python tools/venue.py`. Three.js animates the volunteer at runtime. **Explore 3D** loads the Blender geometry for a rotatable, zoomable exercise. To regenerate the mesh, run the same command with `--mesh` after the script name. The export encodes world-space triangles in millimetres with RGB colors and gzip compression.
+
+Run `python tools/pair_test.py` with the local server running to test nearby exchange between isolated browser sessions with web requests blocked after loading.
 
 Project by Advait Jha. [Build notes and tooling](BUILD.md).

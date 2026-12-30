@@ -22,3 +22,4 @@ jobs:
           python -m uvicorn server:app --port 8328 &
           curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8328/api/health
           python tools/field_test.py
+          python tools/pair_test.py

@@ -1,3 +1,4 @@
+import { nearby } from "./nearby.js";
 import { guide, privacy } from "./help.js";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/space-grotesk/index.css";
@@ -11,6 +12,7 @@ import { connect } from "./sync.js";
 import { lab } from "./lab.js";
 
 const app = $("app");
+let peer;
 let id,
   events = [],
   alias = "",
@@ -58,6 +60,7 @@ $("ready").onclick = async () => {
 $("close").onclick = close;
 $("modal").onclose = () => {
   if ($("modal").open) return;
+  if (peer && !peer.active) peer.stop("Pairing cancelled");
   camera?.();
   camera = null;
   $("inside").replaceChildren();
@@ -158,6 +161,7 @@ async function merge(list, remote = false, expected) {
     $("filter").value = "all";
   }
   if (route === "desk") desk();
+  peer?.flush();
   if (!remote) channel?.sync();
   return fresh.length;
 }
@@ -193,7 +197,7 @@ function create() {
       alias = name;
       localStorage.setItem("bo-label", alias);
       await merge([f]);
-      display(f.id);
+      display(f.id, null, null, true);
     } catch (e) {
       fail(e.message);
       go.disabled = false;
@@ -239,14 +243,19 @@ function reviewTransfer(c, target) {
       batch.push(await sign(id, alias, "offer", to.id, match.qty));
       if (!form.isConnected || !$("modal").open) return;
       await merge(batch, false, snapshot);
-      if (form.isConnected && $("modal").open) display(c.id, null, batch);
+      if (form.isConnected && $("modal").open) display(c.id, null, batch, true);
     } catch {
       fail("Transfer not saved. Reload to check current offers and storage.");
       e.submitter.disabled = false;
     }
   };
 }
-function display(rid, focus, batch) {
+function display(rid, focus, batch, automatic = false) {
+  if (automatic && peer?.active) {
+    close();
+    toast("Saved. Nearby sync is on. Check totals on both desks.");
+    return;
+  }
   const c = cardFor(rid);
   if (!c) return fail("This request is no longer stored.");
   const pages = batch
@@ -345,9 +354,9 @@ async function receive(payload) {
     );
   }
 }
-function scanner() {
+function scanner(handle = receive, pairTitle = "") {
   show(
-    "Scan a handoff",
+    pairTitle || "Scan a handoff",
     `<video id="camera" muted playsinline></video>
  <p id="help">Fit the whole QR in the frame, including its white border. Camera images stay on this phone.</p>
  <button id="cam" class="dark wide">${icon("scan")} Start camera</button>
@@ -368,7 +377,7 @@ function scanner() {
       camera = await scan(
         (data) => {
           restore();
-          receive(data);
+          handle(data);
         },
         (message) => {
           restore();
@@ -399,7 +408,7 @@ function scanner() {
       const payload = capture(img);
       img.close();
       if (!payload) throw Error();
-      await receive(payload);
+      await handle(payload);
     } catch {
       fail(
         "No readable QR. Try a sharp, tightly framed photo with a white border.",
@@ -410,7 +419,7 @@ function scanner() {
   $("decode").onclick = () => {
     $("cam").disabled = false;
     $("cam").textContent = "Start camera";
-    receive($("raw").value);
+    handle($("raw").value);
   };
 }
 function action(c, kind, offer) {
@@ -462,7 +471,7 @@ function action(c, kind, offer) {
         localStorage.setItem("bo-label", alias);
       }
       await merge([f], false, snapshot);
-      display(c.id, giving ? f.id : offer.id);
+      display(c.id, giving ? f.id : offer.id, null, true);
     } catch (err) {
       fail(err.message);
       e.submitter.disabled = false;
@@ -470,13 +479,110 @@ function action(c, kind, offer) {
   };
 }
 function disconnect() {
+  peer?.stop();
   channel?.disconnect();
   channel = null;
   link = "";
   connection = "Local only";
   if (route === "desk") desk();
 }
+function localSync() {
+  if (peer) {
+    show(
+      peer.active ? "Nearby connected" : "Pairing in progress",
+      '<p>All records are shared with this peer while the connection is open. Saved records remain on both phones.</p><button id="endPeer" class="dark wide">Disconnect nearby</button>',
+    );
+    $("endPeer").onclick = () => {
+      peer.stop();
+      close();
+    };
+    return;
+  }
+  if (channel) return fail("Disconnect the online room first.");
+  if (
+    !window.RTCPeerConnection ||
+    !window.CompressionStream ||
+    !window.DecompressionStream
+  )
+    return fail(
+      "Nearby sync is unavailable in this browser. Use Scan for individual QR codes.",
+    );
+  show(
+    "Nearby sync",
+    `<p>Join the same Wi-Fi or hotspot. Turn Wi-Fi on even in airplane mode. Keep both screens awake. Allow local network access if prompted.</p>
+ <p>Only pair in person with a trusted desk. Both phones automatically exchange <b>all saved records and future changes</b>. Disconnect or reload to stop. Saved copies remain.</p>
+ <button id="invite" class="primary wide">Invite another phone</button>
+ <button id="joinPeer" class="outline wide">Scan an invitation</button>
+ <p>If your network blocks direct connections, use Scan for individual supply codes.</p>`,
+  );
+  function start() {
+    const session = nearby(
+      () => events,
+      (list) => merge(list, true),
+      (message, up) => {
+        if (peer !== session) return;
+        if (!up) peer = null;
+        if (route === "desk") desk();
+        if ($("pairFlow") || $("pairCode") || $("endPeer")) close();
+        toast(message);
+      },
+    );
+    peer = session;
+    return session;
+  }
+  function error() {
+    peer?.stop();
+    if ($("pairFlow")) close();
+    fail(
+      "Pairing failed. Use a fresh invitation on the same Wi-Fi, or share individual QR codes.",
+    );
+  }
+  async function displayCode(session, code, inviting) {
+    if (session !== peer || !$("modal").open) return;
+    show(
+      inviting ? "Scan on phone two" : "Scan back on phone one",
+      `<p>${inviting ? "On the other phone, open Nearby sync and scan this invitation." : "On the inviting phone, tap Scan reply and scan this code."}</p><canvas id="pairCode"></canvas>${inviting ? '<button class="dark wide" id="scanReply">Scan reply</button>' : "<p>Waiting for the first phone…</p>"}<p>Keep this code private. Pairing expires after two minutes.</p>`,
+    );
+    await paint($("pairCode"), code);
+    if (inviting && $("scanReply"))
+      $("scanReply").onclick = () =>
+        pairScanner(async (data) => {
+          await session.finish(data);
+          if (peer === session && !session.active)
+            show(
+              "Connecting",
+              '<p id="pairFlow">Waiting for the other phone. Keep both phones on the same network. If it blocks direct connections, close and use Scan.</p>',
+            );
+        }, "Scan the reply");
+  }
+  function pairScanner(callback, title) {
+    scanner(async (data) => {
+      try {
+        await callback(data.trim());
+      } catch {
+        error();
+      }
+    }, title);
+    $("help").id = "pairFlow";
+  }
+  $("invite").onclick = async () => {
+    try {
+      show("Creating invitation", '<p id="pairFlow">Checking local Wi-Fi…</p>');
+      const session = start();
+      await displayCode(session, await session.invite(), true);
+    } catch {
+      error();
+    }
+  };
+  $("joinPeer").onclick = () =>
+    pairScanner(async (data) => {
+      show("Creating reply", '<p id="pairFlow">Checking local Wi-Fi…</p>');
+      const session = start();
+      await displayCode(session, await session.reply(data), false);
+    }, "Scan the invitation");
+}
 function syncSetup() {
+  if (peer) return localSync();
   show(
     "Encrypted catch-up",
     `<p>When internet returns, share this desk’s <b>entire log</b> with a trusted group. Anyone with the channel key can read and add records. Server copies are temporary.</p>
@@ -638,8 +744,9 @@ function desk() {
   const cards = fold(events);
   const options = matches(cards, id.pub);
   app.innerHTML = `<div class="title"><div><button id="profileBtn" class="tag">${esc(alias)} · ${finger(id)} ✎</button><h1>Field desk</h1></div>${cards.length ? `<div class="actions"><button class="outline" id="scan">${icon("scan")} Scan</button><button class="primary" id="new">${icon("add")} New request</button></div>` : ""}</div>
- <div class="bar loghead"><small>${cards.length} ${cards.length === 1 ? "request" : "requests"} · ${events.length} records</small><button id="sync">${icon("sync")}<span id="conn">${esc(connection)}</span> · Sync</button></div>
- ${cards.length ? `<button id="handover"><span><b>Shift handover</b><br>${cards.filter((c) => c.open).length} requests with gaps · ${cards.filter((c) => c.excess).length} with surplus</span>View report →</button>` : ""}
+ <button id="nearby" class="outline wide">${icon("sync")} ${peer?.active ? "Nearby connected · Manage" : peer ? "Pairing…" : "Nearby sync"}<span id="localPending">${peer?.waiting ? " · " + peer.waiting + " awaiting confirmation" : ""}</span></button>
+ <div class="bar loghead"><small>${cards.length} ${cards.length === 1 ? "request" : "requests"} · ${events.length} records</small><button id="sync">${icon("sync")}<span id="conn">${peer?.active ? "Direct" : esc(connection)}</span> · Sync</button></div>
+ ${cards.length ? `<button id="handover"><span><b>Shift handover</b><br>${cards.filter((c) => c.open).length} with open needs · ${cards.filter((c) => c.excess).length} with surplus</span>View report →</button>` : ""}
  ${cards.length > 1 ? `<div class="requestFilter"><input type="search" id="findCamp" aria-label="Search camps and supplies" placeholder="Search camps and supplies"><select id="filter" aria-label="Request status"><option value="all">All requests</option><option value="open">Still needed</option><option value="extra">Overlapping offers</option><option value="waiting">Awaiting delivery</option><option value="done">Delivered</option></select></div><p id="noCards" hidden>No matching requests. Change the search or status.</p>` : ""}
  <section class="cards">${cards.map((c) => card(c, options.get(c.id))).join("")}</section>
  ${
@@ -680,7 +787,8 @@ function desk() {
   }
   if ($("handover")) $("handover").onclick = () => reportDesk(cards);
   $("new").onclick = create;
-  $("scan").onclick = scanner;
+  $("scan").onclick = () => scanner();
+  $("nearby").onclick = localSync;
   $("sync").onclick = syncSetup;
   if ($("setup")) {
     $("setup").onclick = $("ready").onclick;
@@ -742,6 +850,23 @@ async function navigate() {
   else home();
   const el = $("map");
   if (el)
+    $("orbit").onclick = async () => {
+      show(
+        "Flood valley",
+        `<div id="valley"><canvas id="world" aria-label="Interactive flood relief route"></canvas><span id="location3d">Loading terrain…</span></div>
+ <div class="views"><button id="fly">Pause</button><button>Overview</button><button>River Camp</button><button>Warehouse</button><button>Hill Camp</button></div><p>Drag to orbit · Pinch or scroll to zoom. This fictional route demonstrates a handoff.</p>`,
+      );
+      const canvas = $("world");
+      try {
+        const scene = await import("./world.js");
+        if (canvas.isConnected) await scene.openWorld(canvas);
+      } catch {
+        if (canvas.isConnected)
+          $("valley").parentElement.textContent =
+            "3D needs WebGL 2 and the offline terrain file. Close to use the illustrated route.";
+      }
+    };
+  if (el)
     import("./terrain.js")
       .then((m) => {
         if (el.isConnected) dispose = m.terrain(el);
@@ -753,6 +878,7 @@ if (changes)
     if (e.data === "clear") disconnect();
     events = await all();
     if (route === "desk") desk();
+    peer?.flush();
     channel?.sync();
   };
 window.addEventListener("hashchange", navigate);

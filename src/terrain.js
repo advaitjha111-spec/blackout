@@ -19,8 +19,22 @@ function volunteer(canvas) {
   const sun = new T.DirectionalLight(0xfff0d8, 2.55);
   sun.position.set(-4, 7, 3);
   scene.add(sun, new T.HemisphereLight(0xfffafa, 0xffdbb5, 1.68));
+  const body = walker();
+  scene.add(body.root);
+  return {
+    pose(...args) {
+      body.pose(...args);
+      renderer.render(scene, camera);
+    },
+    dispose() {
+      body.dispose();
+      renderer.dispose();
+    },
+  };
+}
+export function walker() {
   const root = new T.Group();
-  scene.add(root);
+
   const skin = 0xb4663d,
     hi = 0xff5309,
     navy = 0x152331;
@@ -63,6 +77,7 @@ function volunteer(canvas) {
     return { side, hip, knee, arm };
   });
   return {
+    root,
     pose(stride, amount, rotation) {
       root.rotation.y = rotation;
       root.position.y = 0.035 * Math.cos(stride * 2) * amount;
@@ -71,7 +86,6 @@ function volunteer(canvas) {
         knee.rotation.x = 0.62 * Math.max(0, -side * Math.cos(stride)) * amount;
         arm.rotation.x = -hip.rotation.x - 0.18;
       }
-      renderer.render(scene, camera);
     },
     dispose() {
       root.traverse((o) => {
@@ -80,7 +94,6 @@ function volunteer(canvas) {
           o.material.dispose();
         }
       });
-      renderer.dispose();
     },
   };
 }

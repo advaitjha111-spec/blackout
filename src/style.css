@@ -1830,3 +1830,87 @@ main:has(.hero) {
   border-radius: 7px;
   padding: 12px;
 }
+#pairCode {
+  display: block;
+  width: min(100%, 48vh);
+  height: auto;
+  margin: 8px auto;
+}
+#nearby {
+  margin: 12px 0;
+  background: #e0f1ea;
+  color: #104942;
+  border-color: #a8cdc0;
+}
+#orbit {
+  position: absolute;
+  left: 3%;
+  top: 4%;
+  padding: 10px 14px;
+  border-radius: 9px;
+  color: white;
+  background: #103c40;
+  box-shadow: 0 2px 10px #002a2d45;
+  font-size: 14px;
+  font-weight: 650;
+  min-height: 44px;
+  z-index: 3;
+}
+#orbit:hover {
+  background: #206361;
+}
+dialog:has(#valley) {
+  width: min(1000px, 96vw);
+  max-width: 96vw;
+}
+#valley {
+  position: relative;
+}
+#world {
+  display: block;
+  width: 100%;
+  height: clamp(260px, 57vh, 580px);
+  border-radius: 12px;
+  background: #c5e5e6;
+  touch-action: none;
+  cursor: grab;
+}
+#location3d {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 7px 12px;
+  background: #102d30ed;
+  color: white;
+  border-radius: 7px;
+  pointer-events: none;
+}
+.views {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.views button {
+  background: #dfece7;
+  border-radius: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.views [aria-pressed="true"] {
+  background: #103c40;
+  color: white;
+}
+#fly {
+  background: #ff7541;
+}
+@media (max-width: 600px) {
+  #world {
+    height: 40vh;
+  }
+  .views button {
+    font-size: 12px;
+    padding: 8px;
+  }
+}
