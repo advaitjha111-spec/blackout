@@ -19,6 +19,16 @@ export function decode(canvas) {
   return jsQR(pixels.data, width, height, { inversionAttempts: "dontInvert" })
     ?.data;
 }
+const practicePrefix = "PRACTICE:";
+export function paintPractice(canvas, packet) {
+  return paint(canvas, practicePrefix + packet);
+}
+export function decodePractice(canvas) {
+  const data = decode(canvas);
+  if (!data?.startsWith(practicePrefix))
+    throw Error("Unreadable practice code");
+  return data.slice(practicePrefix.length);
+}
 export function capture(img) {
   const w = img.videoWidth || img.width,
     h = img.videoHeight || img.height;

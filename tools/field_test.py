@@ -42,6 +42,32 @@ def give(t, path):
     return title
 
 
+def dashboard_offline(chrome):
+    t = chrome.new_page(viewport={"width": 390, "height": 844})
+    t.context.route("**/field.mesh", lambda r: r.abort())
+    t.goto(BASE + "/#dashboard")
+    expect(t.locator("#readyText")).to_have_text("Offline ready", timeout=30000)
+    click(t, "#ready")
+    expect(t.locator("#cacheState")).to_contain_text("3D incomplete", timeout=45000)
+    click(t, "#close")
+    t.context.set_offline(True)
+    t.reload()
+    click(t, "[data-tool=new]")
+    for key, value in {"site": "Camp", "item": "Water", "qty": "2"}.items():
+        t.locator("#" + key).fill(value)
+    click(t, "#request button")
+    expect(t.locator("#packet")).to_be_visible()
+    click(t, "#close")
+    click(t, 'nav [href="#dashboard"]')
+    for i in (0, 2, 3, 1):
+        click(t, f'[data-filter="{i}"]')
+        expect(t.locator("#queue a")).to_have_count(int(i in (0, 1)))
+    click(t, "#queue a")
+    expect(t.locator(".supply:focus")).to_have_count(1)
+    t.context.close()
+    print("PASS dashboard filters and offline request without terrain", flush=True)
+
+
 def review(chrome):
     t = chrome.new_page()
     errors = []
@@ -98,9 +124,7 @@ def review(chrome):
         for page in ("guide", "privacy", "lab"):
             click(
                 t,
-                f'footer a[href="#{page}"]'
-                if page != "lab"
-                else 'nav a[href="#lab"]',
+                f'footer a[href="#{page}"]' if page != "lab" else 'nav a[href="#lab"]',
             )
             expect(
                 t.locator(".reading" if page != "lab" else "#compare")
@@ -503,6 +527,7 @@ if __name__ == "__main__":
             channel="chrome" if sys.platform == "win32" else None
         )
         try:
+            dashboard_offline(browser)
             transfer(browser)
             review(browser)
             run(browser)

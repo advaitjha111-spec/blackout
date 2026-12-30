@@ -1,6 +1,6 @@
 import { drill } from "./drill.js";
 import { identity, sign, fold, packet, read } from "./relay.js";
-import { paint, decode } from "./qr.js";
+import { paintPractice, decodePractice } from "./qr.js";
 import { map, $, esc, icon } from "./ui.js";
 export async function lab() {
   const labels = ["River Camp", "Local team", "Warehouse"];
@@ -20,16 +20,16 @@ export async function lab() {
   root.innerHTML = `<div class="title labtitle"><h1>Flood drill</h1><div class="switch"><button id="testMode" aria-pressed="true">Try it yourself</button><button id="tourMode" aria-pressed="false">Guided demo</button></div></div>
  <div class="lab"><div>${map()}<div class="nodes">${labels.map((l, i) => `<div><small>${l}</small><b id="summary${i}"></b><p id="count${i}"></p></div>`).join("")}</div></div>
  <section class="panel labpanel" id="challenge"></section>
- <section class="panel labpanel" id="tour" hidden><div class="actions"><button id="reset" class="outline">Reset</button><button class="primary" id="play">${icon("play")} Run demo</button></div><small id="step"></small><h2 id="story"></h2><p id="explain"></p>
- <div class="raster"><canvas id="raster"></canvas><div><small>QR verification</small><p id="evidence">Ready to generate a signed request.</p></div></div>
+ <section class="panel labpanel" id="tour" hidden><div class="actions"><button id="reset" class="outline">Reset</button><button class="primary" id="play">${icon("play")} Run demo</button></div><small id="step"></small><progress id="tourProgress" aria-label="Drill progress"></progress><h2 id="story"></h2><p id="explain"></p>
+ <div class="raster"><canvas id="raster"></canvas><div><small>Practice QR verification</small><p id="evidence">Ready to generate a signed request.</p></div></div>
  <button id="advance" class="dark wide">Next step →</button><ol id="history"></ol></section></div>
  <p class="hint">Fictional flood exercise. Each handoff encodes and reads a QR in memory. No live dispatch, route guidance or changes to your field desk.</p>`;
   const raster = $("raster");
   const send = async (from, to, items) => {
     if (items.some((f) => !logs[from].has(f.id)))
       throw Error("Packet unavailable");
-    await paint(raster, packet(items));
-    const data = decode(raster);
+    await paintPractice(raster, packet(items));
+    const data = decodePractice(raster);
     if (!data) throw Error("QR unreadable");
     const verified = await read(data);
     const n = logs[to].size;
@@ -64,7 +64,7 @@ export async function lab() {
             "For the shelter",
           ),
         );
-        await paint(raster, packet([req]));
+        await paintPractice(raster, packet([req]));
         $("evidence").textContent = "Signed · " + req.id.slice(0, 9);
       },
     ],
@@ -162,6 +162,8 @@ export async function lab() {
           "See a request travel across three isolated devices and a conflicting pledge get resolved. Run the demo or step through it.",
         ];
     $("step").textContent = "Step " + step + " of " + steps.length;
+    $("tourProgress").max = steps.length;
+    $("tourProgress").value = step;
     $("story").textContent = title;
     $("explain").textContent = copy;
     $("history").innerHTML = steps

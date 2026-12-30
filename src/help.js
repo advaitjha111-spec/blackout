@@ -3,7 +3,7 @@ const topics = [
     "Prepare both phones",
     [
       "Open BLACKOUT online. Tap the status at the top to show the setup QR for the second phone.",
-      "Wait for <b>Offline ready</b> on both phones.",
+      "Wait for <b>Offline ready</b> on both phones. For the full 3D drill, tap that status and wait for <b>3D saved</b>.",
       "Turn on airplane mode and reload. Use the same browser and avoid private tabs.",
     ],
   ],

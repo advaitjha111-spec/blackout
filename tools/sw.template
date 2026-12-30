@@ -1,16 +1,49 @@
+const core = files.filter(file => file === 'index.html' || file === 'icon.svg' || file.startsWith('assets/index-'));
+const extras = files.filter(file=>!core.includes(file));
+const address = file => new URL(file,self.registration.scope).href;
+async function save(cache,file) {
+ const url=address(file);
+ if(await cache.match(url))return;
+ for(let attempt=0;attempt<3;attempt++){
+   try{
+    const response=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw Error('Download failed');
+    await cache.put(url,response);
+    return;
+   }catch(error){if(attempt===2)throw error}
+ }
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
- const cache=await caches.open(version)
- await cache.addAll(files.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})))
- await self.skipWaiting()
-})()))
+ const cache=await caches.open(version);
+ await Promise.all(core.map(file=>save(cache,file)));
+ await self.skipWaiting();
+})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- for(const name of await caches.keys())if(name.startsWith('bo-')&&name!==version)await caches.delete(name)
- await self.clients.claim()
-})()))
+ for(const name of await caches.keys())if(name.startsWith('bo-')&&name!==version)await caches.delete(name);
+ await self.clients.claim();
+})()));
+let warming;
+async function warm(){
+ const cache=await caches.open(version);
+ const queue=extras.slice();
+ let complete=true;
+ async function worker(){
+   while(queue.length){
+    try{await save(cache,queue.shift())}catch{complete=false}
+   }
+ }
+ await Promise.all(Array.from({length:4},worker));
+ return complete;
+}
+self.addEventListener('message',event=>{
+ if(event.data!=='warm')return;
+ warming??=warm().finally(()=>warming=null);
+ event.waitUntil(warming.then(complete=>event.source?.postMessage({type:'media',complete})));
+});
 self.addEventListener('fetch',event=>{
- const url=new URL(event.request.url)
- if(event.request.method!=='GET'||!url.href.startsWith(self.registration.scope))return
- const file=event.request.mode==='navigate'?'index.html':url.href.slice(self.registration.scope.length)
- if(!files.includes(file))return
- event.respondWith(caches.open(version).then(async c=>await c.match(new URL(file,self.registration.scope))||fetch(event.request)))
-})
+ const url=new URL(event.request.url);
+ if(event.request.method!=='GET'||!url.href.startsWith(self.registration.scope))return;
+ const file=event.request.mode==='navigate'?'index.html':url.href.slice(self.registration.scope.length);
+ if(!files.includes(file))return;
+ event.respondWith(caches.open(version).then(async cache=>await cache.match(address(file))||fetch(event.request)));
+});

@@ -39,23 +39,59 @@ function network() {
 }
 window.addEventListener("online", network);
 window.addEventListener("offline", network);
+let mediaStatus = "Waiting for offline setup";
+function statusLabel() {
+  if ($("cacheState"))
+    $("cacheState").textContent = cache
+      ? "Field desk saved · " + mediaStatus
+      : "Field desk not yet saved";
+}
+function warm() {
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker) return;
+  cache = true;
+  mediaStatus = "Checking 3D files…";
+  network();
+  statusLabel();
+  worker.postMessage("warm");
+}
+async function prepare() {
+  try {
+    const registration = await navigator.serviceWorker.register("./sw.js");
+    if (registration.active && navigator.serviceWorker.controller) warm();
+    else if (registration.installing)
+      registration.installing.addEventListener("statechange", (e) => {
+        if (e.target.state === "redundant" && !cache) {
+          network();
+          statusLabel();
+        }
+      });
+  } catch {
+    network();
+    statusLabel();
+  }
+}
 if ("serviceWorker" in navigator && !import.meta.env.DEV) {
-  navigator.serviceWorker
-    .register("./sw.js")
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => {
-      cache = true;
-      network();
-    })
-    .catch(network);
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.type === "media") {
+      mediaStatus = e.data.complete ? "3D saved" : "3D incomplete";
+      statusLabel();
+    }
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", warm);
+  window.addEventListener("online", () => (cache ? warm() : prepare()));
+  if (navigator.serviceWorker.controller) warm();
+  prepare();
 } else network();
 $("ready").onclick = async () => {
   show(
     "Phone setup",
-    `<div class="setup"><canvas id="install"></canvas><div><small>${cache ? "APP CACHED" : "CACHE NOT CONFIRMED"}</small>
- <p>Open this address on every phone while online. Wait for <b>Offline ready</b> on each device before disconnecting.</p>
+    `<div class="setup"><canvas id="install"></canvas><div><small id="cacheState" role="status"></small>
+ <p>Open this address on every phone while online. Wait for <b>Offline ready</b> for field tools. For the full drill, wait for <b>3D saved</b> too.</p>
  <p class="break">${esc(location.origin + location.pathname)}</p></div></div><p>Turn on airplane mode and reload. Use <b>Field desk → Scan</b> to receive packets. The regular camera app can open this setup link, but only BLACKOUT reads supply packets.</p><p>Stay in the same browser. Private browsing, clearing site data or switching to a different browser can lose access to your device key.</p>`,
   );
+  statusLabel();
+  if (!cache && navigator.onLine && "serviceWorker" in navigator) prepare();
   await paint($("install"), location.origin + location.pathname + "#desk");
 };
 $("close").onclick = close;
@@ -277,6 +313,10 @@ function owner(f) {
 async function receive(payload) {
   camera?.();
   try {
+    if (payload.trim().startsWith("PRACTICE:"))
+      return fail(
+        "Practice code. Scan a real field desk QR to import supplies.",
+      );
     const list = await read(payload.trim());
     const [first] = list;
     const diff = list.filter((f) => !events.some((e) => e.id === f.id));
@@ -760,32 +800,53 @@ function desk() {
 }
 function dashboard() {
   const cards = fold(events);
-  app.innerHTML = `<section class="overview"><p>${esc(alias)} · This phone</p><h1>Dashboard</h1>
-<div class="metrics">${[
-    ["Open needs", (c) => c.open],
-    ["Awaiting delivery", (c) => c.pledged],
+  const tabs = [
+    ["All", () => true],
+    ["Open", (c) => c.open],
+    ["Promised", (c) => c.pledged],
     ["Surplus", (c) => c.excess],
-  ]
-    .map(
-      ([label, test]) =>
-        `<div><strong>${cards.filter(test).length}</strong>${label}</div>`,
-    )
-    .join("")}</div>
-${[
-  ["new", "New request", "Tell other teams what your camp needs"],
-  ["scan", "Scan a QR", "Read a request, offer or receipt"],
-  ["nearby", "Nearby sync", "Pair two phones on the same network"],
-  ["", "View field desk", cards.length + " requests on this phone"],
-]
-  .map(
-    ([key, label, note]) =>
-      `<a href="#desk" data-tool="${key}"><b>${label}</b><span>${note}</span>↗</a>`,
-  )
-  .join("")}</section>`;
+  ];
+  const selected = Number(
+    document.querySelector(".queueTabs [aria-pressed=true]")?.dataset.filter ||
+      0,
+  );
+  app.innerHTML = `<section class="overview">
+ <div class="dispatch"><div><small>${icon("relay")} ${esc(alias)}</small><h1>Dashboard</h1><p>${cards.length} ${cards.length === 1 ? "request" : "requests"} on this phone</p></div>
+ <a href="#lab" aria-label="Open the flood drill"><img src="./island.webp" alt=""><span>Flood drill ↗</span></a></div>
+ <div class="quick">${[
+   ["new", "add", "New request", "Ask for supplies"],
+   ["scan", "scan", "Scan QR", "Import a handoff"],
+   ["nearby", "sync", "Nearby sync", "Pair two phones"],
+ ]
+   .map(
+     ([key, symbol, title, note]) =>
+       `<a href="#desk" data-tool="${key}">${icon(symbol)}<div><b>${title}</b><p>${note}</p></div>${icon("arrow")}</a>`,
+   )
+   .join("")}</div>
+ <div class="bar queueTitle"><h2>Requests</h2><a href="#desk">Field desk ↗</a></div>
+ <div class="queueTabs" role="group" aria-label="Filter requests">${tabs.map(([label, test], i) => `<button data-filter="${i}">${label} <span>${cards.filter(test).length}</span></button>`).join("")}</div>
+ <div id="queue" aria-live="polite"></div></section>`;
+  const buttons = [...app.querySelectorAll("[data-filter]")];
+  function filter(i) {
+    buttons.forEach((b, index) =>
+      b.setAttribute("aria-pressed", String(i === index)),
+    );
+    const list = cards.filter(tabs[i][1]);
+    $("queue").innerHTML = list.length
+      ? list
+          .map(
+            (c) =>
+              `<a href="#desk" data-record="${c.id}"><div><b>${esc(c.site)}</b><p>${c.qty} × ${esc(c.item)}</p></div><div><b>${c.arrived} received</b><p>${c.pledged} promised · ${c.open} open${c.excess ? " · " + c.excess + " extra" : ""}</p></div>${icon("arrow")}</a>`,
+          )
+          .join("")
+      : `<div class="quiet">${icon("box")}<div><b>${["No requests yet", "No open needs", "No pending deliveries", "No surplus"][i]}</b><p>${cards.length ? "Try a different filter." : "Create a request or scan a code to get started."}</p></div></div>`;
+  }
+  buttons.forEach((b, i) => (b.onclick = () => filter(i)));
+  filter(selected);
   app.onclick = (e) => {
-    const link = e.target.closest("[data-tool]");
+    const link = e.target.closest("[data-tool],[data-record]");
     if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey)
-      pendingTool = link.dataset.tool;
+      pendingTool = link.dataset.tool || link.dataset.record;
   };
 }
 let pendingTool = "";
@@ -797,6 +858,9 @@ async function navigate() {
   route = location.hash.slice(1) || "home";
   if (!["dashboard", "desk", "lab", "guide", "privacy", "home"].includes(route))
     route = "home";
+  const oldTab = document
+    .querySelector('nav [aria-current="page"]')
+    ?.getBoundingClientRect();
   document.body.dataset.page = route;
   document.querySelector("nav").innerHTML = (
     route === "home"
@@ -820,6 +884,24 @@ async function navigate() {
     .forEach((a) =>
       a.setAttribute("aria-current", a.hash === "#" + route ? "page" : "false"),
     );
+  const active = document.querySelector('nav [aria-current="page"]');
+  if (
+    oldTab &&
+    active &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    const next = active.getBoundingClientRect();
+    active.animate(
+      [
+        {
+          transform: `translateX(${oldTab.left - next.left}px) scaleX(${oldTab.width / next.width})`,
+          transformOrigin: "left",
+        },
+        { transform: "none", transformOrigin: "left" },
+      ],
+      { duration: 260, easing: "ease-out", pseudoElement: "::after" },
+    );
+  }
   const titles = {
     dashboard: "Dashboard",
     guide: "Field guide",
@@ -840,7 +922,17 @@ async function navigate() {
       events = await all();
       if (route === "desk") {
         desk();
-        if (tool) $(tool)?.click();
+        if (["new", "nearby", "scan"].includes(tool)) $(tool)?.click();
+        else if (tool) {
+          const row = [...app.querySelectorAll(".supply")].find(
+            (row) => row.dataset.id === tool,
+          );
+          if (row) {
+            row.tabIndex = -1;
+            row.focus();
+            row.scrollIntoView({ block: "center" });
+          }
+        }
       } else if (route === "dashboard") dashboard();
     } catch {
       app.innerHTML =

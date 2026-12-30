@@ -1,5 +1,5 @@
 import { identity, sign, read, fold, packet } from "./relay.js";
-import { paint, decode } from "./qr.js";
+import { paintPractice, decodePractice } from "./qr.js";
 import { icon } from "./ui.js";
 
 export function home(app) {
@@ -57,10 +57,9 @@ export function home(app) {
   const qr = document.createElement("canvas");
   async function exchange(records) {
     // Practice codes can never be imported by a real desk.
-    await paint(qr, "PRACTICE:" + packet(records));
-    const data = decode(qr);
-    if (!data?.startsWith("PRACTICE:")) throw Error();
-    return read(data.slice(9));
+    await paintPractice(qr, packet(records));
+    const data = decodePractice(qr);
+    return read(data);
   }
   function stage(index, body) {
     if (!el.isConnected) return;

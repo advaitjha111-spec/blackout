@@ -1,5 +1,5 @@
 import { identity, b64, unpack, sign, fold, packet, read } from "./relay.js";
-import { paint, decode } from "./qr.js";
+import { paintPractice, decodePractice } from "./qr.js";
 
 export function drill(panel, devices, update) {
   panel.innerHTML = `<ol class="stages" aria-label="Drill progress"><li>Pack</li><li>Allocate</li><li>Receive</li><li>Review</li></ol><div id="plan">
@@ -33,8 +33,8 @@ export function drill(panel, devices, update) {
   const river = () =>
     fold([...logs[1].values()]).find((c) => c.id === request.id);
   const transmit = async (to, items) => {
-    await paint(canvas, packet(items));
-    const wire = decode(canvas);
+    await paintPractice(canvas, packet(items));
+    const wire = decodePractice(canvas);
     if (!wire) throw Error("QR unreadable. Retry the handoff.");
     const facts = await read(wire);
     const before = logs[to].size;
