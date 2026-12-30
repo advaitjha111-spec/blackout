@@ -976,27 +976,15 @@ footer a {
   font-size: clamp(12px, 1vw, 15px);
   font-weight: 600;
 }
-.trip,
-.motion {
+.trip {
   border-radius: 8px;
   padding: 8px 13px;
   background: #232323f5;
   color: white;
 }
-.motion {
-  background: var(--paper);
-  color: var(--ink);
-  min-height: 44px;
-  min-width: 72px;
-  justify-content: center;
-}
 @media (max-width: 480px) {
-  .trip,
-  .motion {
+  .trip {
     padding: 6px 9px;
-  }
-  .motion {
-    min-width: 60px;
   }
 }
 .switch {
@@ -1569,9 +1557,6 @@ dialog:has(#valley) {
     max-width: 58%;
     padding: 5px 7px;
   }
-  #map .motion {
-    min-height: 36px;
-  }
   #location3d {
     font-size: 12px;
     left: 6px;
@@ -1647,7 +1632,7 @@ body {
   min-height: calc(100svh - 82px);
   display: grid;
   grid-template-columns: 0.94fr 1.06fr;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: 1fr;
   gap: 0 2vw;
   align-items: center;
 }
@@ -1711,13 +1696,10 @@ body {
 .enter:hover {
   transform: translateY(-3px);
 }
-#learn,
-.chapter button {
+#learn {
   min-height: 44px;
 }
-#learn:hover,
-.chapter button:hover,
-.chapter a:hover {
+#learn:hover {
   text-decoration: underline;
 }
 #orbit.island {
@@ -1767,28 +1749,12 @@ body {
   background: white;
   color: black;
 }
-.chapter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 550;
-  min-height: 64px;
-  color: #bbbbbb;
-  border-top: 1px solid #444444;
-  grid-column: 1/-1;
-}
 #lesson {
   background: #fafafa;
   color: #111111;
   box-shadow: 0 0 0 100vmax #fafafa;
   clip-path: inset(0 -100vmax);
   min-height: 95svh;
-}
-#lesson .chapter {
-  color: #444444;
-  border: 0;
 }
 .lessonBody {
   text-align: center;
@@ -1897,9 +1863,6 @@ body {
 .walk {
   padding-bottom: 90px;
 }
-.walk .chapter {
-  margin-bottom: 60px;
-}
 .walk p {
   max-width: 54ch;
 }
@@ -1946,7 +1909,7 @@ dialog {
 @media (max-width: 880px) {
   .opening {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto 1fr;
     min-height: calc(100svh - 72px);
   }
   [data-page="home"] .top {
@@ -1990,10 +1953,6 @@ dialog {
   .journey {
     width: min(100%, 50vh);
     margin: 18px auto 14px;
-  }
-  .chapter {
-    min-height: 55px;
-    font-size: 12px;
   }
   .opening .actions {
     gap: 17px;
@@ -2135,22 +2094,6 @@ nav a[href="#lab"] {
 .journey {
   position: relative;
   isolation: isolate;
-}
-.journey .motion {
-  position: absolute;
-  right: 1%;
-  top: 1%;
-  color: white;
-  background: #111;
-  border: 1px solid #505050;
-  border-radius: 40px;
-  min-height: 38px;
-  font-size: 12px;
-  padding: 8px 13px;
-}
-.journey .motion:hover {
-  background: #fff;
-  color: #111;
 }
 .cut {
   display: block;
@@ -2366,11 +2309,6 @@ nav a[href="#lab"] {
   font-size: 16px;
   padding: 6px 0;
 }
-#replayRoute {
-  min-height: 44px;
-  color: #ddd;
-  white-space: nowrap;
-}
 #trace #practiceCode summary {
   cursor: pointer;
   padding: 16px 0;
@@ -2378,9 +2316,6 @@ nav a[href="#lab"] {
 }
 #trace #returnOffer {
   text-decoration: none;
-}
-#trace .chapter {
-  margin-bottom: 22px;
 }
 #trace .handoff {
   min-height: 58svh;
@@ -2458,11 +2393,6 @@ nav a[href="#lab"] {
   .fieldGuide details[open] ol,
   #practiceCode[open] #sampleCode {
     animation: rise 0.28s both;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #replayRoute {
-    display: none;
   }
 }
 @media (max-width: 800px) {
@@ -2865,9 +2795,6 @@ nav a[href="#lab"] {
 #routeLabel {
   margin-right: auto;
 }
-#pauseRoute {
-  min-height: 44px;
-}
 #trace #steps.preview + #exercise {
   min-height: 145px;
 }
@@ -2884,5 +2811,118 @@ nav a[href="#lab"] {
   }
   #trace #steps.preview + #exercise {
     min-height: 130px;
+  }
+}
+
+#lesson {
+  display: grid;
+  align-items: center;
+  padding-block: 24px;
+}
+#lesson .lessonBody {
+  width: 100%;
+  min-width: 0;
+}
+.practiceNote {
+  display: block;
+  margin-top: 15px;
+  color: #565656;
+  font:
+    500 13px "Inter Variable",
+    sans-serif;
+  letter-spacing: 0;
+}
+#trace {
+  padding-block: clamp(48px, 8vh, 98px);
+}
+.routeCaption a {
+  white-space: nowrap;
+  padding-block: 14px;
+}
+.routeCaption a:hover {
+  text-decoration: underline;
+}
+.glide {
+  position: relative;
+  height: 46px;
+  display: grid;
+  align-items: center;
+}
+.glide .rail {
+  margin-inline: 11px;
+  height: 5px;
+  background: #d6d6d6;
+  border-radius: 8px;
+  position: relative;
+  pointer-events: none;
+}
+.rail i,
+.rail b {
+  position: absolute;
+  background: #111;
+  border-radius: 20px;
+}
+.rail i {
+  inset: 0 auto 0 0;
+  width: var(--offer);
+}
+.rail b {
+  width: 22px;
+  height: 22px;
+  top: 50%;
+  left: var(--offer);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px #fafafa;
+}
+.glide #stock {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  appearance: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.glide #stock:active {
+  cursor: grabbing;
+}
+.glide #stock::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+}
+.glide #stock::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+}
+.glide:has(:focus-visible) .rail b {
+  outline: 2px solid #111;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail i {
+    transition: width 0.105s ease-out;
+  }
+  .rail b {
+    transition:
+      left 0.105s ease-out,
+      box-shadow 0.14s;
+  }
+  .glide:active .rail b {
+    box-shadow: 0 0 0 6px #1112;
+  }
+}
+@media (forced-colors: active) {
+  .glide .rail {
+    display: none;
+  }
+  .glide #stock {
+    appearance: auto;
+    opacity: 1;
   }
 }

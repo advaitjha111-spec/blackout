@@ -103,11 +103,13 @@ def review(chrome):
             click(t, "[data-count='60']")
             click(t, "#retryLesson")
             t.locator("#trace").scroll_into_view_if_needed()
-            click(t, "#replayRoute")
+            click(t, "#steps li:first-child button")
             expect(t.locator("#steps li").nth(1)).to_have_attribute(
                 "aria-current", "step", timeout=9000
             )
-            click(t, "#pauseRoute")
+            expect(
+                t.locator("#pauseRoute, #replayRoute, .opening .motion, .chapter")
+            ).to_have_count(0)
             click(t, "#steps li:nth-child(4) button")
             expect(t.locator("#exercise h3")).to_contain_text("20 are still needed")
             click(t, "#returnOffer")

@@ -101,8 +101,7 @@ const smooth = (x) => x * x * (3 - 2 * x);
 export function terrain(el) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const actor = el.querySelector(".walker"),
-    label = el.querySelector(".trip"),
-    button = el.querySelector(".motion");
+    label = el.querySelector(".trip");
   const lab = !!el.closest(".lab");
   let model;
   try {
@@ -146,13 +145,6 @@ export function terrain(el) {
     "Taking receipt to warehouse",
     "Sharing the Hill Camp offer",
   ];
-  function playLabel() {
-    button.textContent = paused ? "Play route" : "Pause";
-    button.setAttribute(
-      "aria-label",
-      paused ? "Play relief simulation" : "Pause relief simulation",
-    );
-  }
   function request() {
     if (!frame && visible && !document.hidden)
       frame = requestAnimationFrame(tick);
@@ -224,15 +216,6 @@ export function terrain(el) {
     );
     if (lab ? pos !== to && el.dataset.paused !== "yes" : !paused) request();
   }
-  button.hidden = lab;
-  if (!lab) button.hidden = false;
-  playLabel();
-  button.onclick = () => {
-    paused = !paused;
-    playLabel();
-    last = 0;
-    request();
-  };
   const view = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
     last = 0;

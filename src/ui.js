@@ -39,6 +39,6 @@ export function map() {
   return `<figure class="terrain" id="map" aria-label="Flood relief simulation">
  <img class="venue" src="./venue.webp" alt="Fictional flood scene with two camps, a raised bridge and a relief warehouse">
  <div class="walker"><canvas aria-hidden="true"></canvas></div>
- <button id="orbit" type="button">Explore 3D</button><figcaption><span class="trip">River Camp</span><button class="motion" type="button">Pause</button></figcaption>
+ <button id="orbit" type="button">Explore 3D</button><figcaption><span class="trip">River Camp</span></figcaption>
  </figure>`;
 }
