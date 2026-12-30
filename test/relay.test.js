@@ -15,6 +15,11 @@ const x = await sign(b, "Desk B", "offer", req.id, 5);
 const y = await sign(c, "Desk C", "offer", req.id, 5);
 const receipt = await sign(a, "Desk A", "received", req.id, x.id);
 const drop = await sign(b, "Desk B", "withdraw", req.id, x.id);
+test("valid signatures cannot splice unrelated records into a QR", async () => {
+  const forged = await sign(c, "Desk A", "received", req.id, x.id);
+  for (const list of [[x], [req, x, y], [req, y, receipt], [req, x, forged]])
+    await assert.rejects(read(packet(list)), /unauthorized/);
+});
 test("independent offers, duplicate scans and arbitrary packet order converge", () => {
   const list = [req, x, y, receipt, drop];
   const [card] = fold(list);

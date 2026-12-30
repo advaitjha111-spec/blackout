@@ -6,7 +6,8 @@ COPY index.html vite.config.js ./
 COPY public ./public
 COPY src ./src
 COPY tools ./tools
-RUN npm run build
+COPY test/*.js ./test/
+RUN npm test && npm run build
 FROM python:3.14-slim
 WORKDIR /app
 COPY requirements.txt .

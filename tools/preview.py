@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+
 from playwright.sync_api import sync_playwright
 
 Path("artifacts").mkdir(exist_ok=True)
@@ -14,10 +15,10 @@ with sync_playwright() as p:
     tab.goto(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8328")
     tab.wait_for_timeout(1300)
     for name, w, h in [("home", 1440, 920), ("mobile", 390, 844)]:
-        tab.set_viewport_size(dict(width=w, height=h))
+        tab.set_viewport_size({"width": w, "height": h})
         tab.wait_for_timeout(350)
         tab.screenshot(path="artifacts/" + name + ".png")
-    tab.set_viewport_size(dict(width=1366, height=900))
+    tab.set_viewport_size({"width": 1366, "height": 900})
     tab.locator('nav a[href="#lab"]').click()
     tab.locator("#advance").wait_for(timeout=4500)
     for i in range(1, 11):

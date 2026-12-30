@@ -148,6 +148,8 @@ export async function connect(seed, local, merge, report) {
         ws.onclose = () => {
           if (!stop) {
             report("Reconnecting");
+            cursor = 0;
+            known.clear();
             later();
           }
         };

@@ -1,0 +1,24 @@
+name: Field acceptance
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: npm ci && npm test && npm run build
+      - run: pip install -r dev.txt
+      - run: ruff check server.py test tools && python -m pytest -q
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m uvicorn server:app --port 8328 &
+          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8328/api/health
+          python tools/field_test.py

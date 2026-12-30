@@ -170,7 +170,24 @@ export async function read(s) {
     s.split("~").length > 3
   )
     throw Error("Not a BLACKOUT packet");
-  return Promise.all(s.slice(4).split("~").map(verify));
+  const list = await Promise.all(s.slice(4).split("~").map(verify));
+  const [need, offer, action] = list;
+  if (
+    need.kind !== "need" ||
+    (offer &&
+      (offer.kind !== "offer" ||
+        offer.root !== need.id ||
+        offer.pub === need.pub)) ||
+    (action &&
+      (action.root !== need.id ||
+        action.offer !== offer.id ||
+        !(
+          (action.kind === "received" && action.pub === need.pub) ||
+          (action.kind === "withdraw" && action.pub === offer.pub)
+        )))
+  )
+    throw Error("Packet contains unrelated or unauthorized records");
+  return list;
 }
 export function frames(card, facts) {
   const out = [];
