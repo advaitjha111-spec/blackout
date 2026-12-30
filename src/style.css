@@ -1499,3 +1499,295 @@ footer a {
     font-size: 13px;
   }
 }
+/* Field atlas */
+:root {
+  --paper: #f7f8f3;
+  --line: #d6ded7;
+}
+main:has(.hero) {
+  padding-top: 0;
+}
+.hero {
+  isolation: isolate;
+  position: relative;
+  background: #082f32;
+  color: #fcfff7;
+  box-shadow: 0 0 0 100vmax #082f32;
+  clip-path: inset(0 -100vmax);
+  padding: clamp(38px, 5vw, 82px) 0;
+}
+.contours {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  height: 100%;
+  fill: none;
+  stroke: #80c7ba;
+  opacity: 0.12;
+  pointer-events: none;
+  z-index: -1;
+}
+.eyeline {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 600 12px/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #166259;
+  margin-bottom: 18px;
+}
+.eyeline:before {
+  content: "";
+  width: 26px;
+  height: 4px;
+  background: #ff612c;
+}
+.hero .eyeline {
+  color: #b3e7d9;
+}
+#app .intro h1 {
+  color: inherit;
+  letter-spacing: -0.068em;
+}
+#app .intro h1 em {
+  color: #8cede0;
+}
+#app .intro p {
+  color: #d5e6e2;
+  max-width: 42ch;
+  margin: 22px 0 30px;
+}
+.hero .outline {
+  color: white;
+  border-color: #79a3a2;
+  background: #082f32;
+}
+.hero .outline:hover {
+  background: #185155;
+}
+.hero .primary {
+  background: #ff723f;
+  color: #102222;
+}
+.hero .primary:hover {
+  background: #ff9369;
+}
+.hero :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+.mapMount {
+  position: relative;
+  padding: 6px;
+  background: #164549;
+  border: 1px solid #467072;
+  border-radius: 20px;
+  box-shadow: 0 22px 40px #031c2055;
+  color: var(--ink);
+}
+.routeKey {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f1faf4;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 14px 12px 9px;
+}
+.routeKey i {
+  height: 1px;
+  flex: 1;
+  border-bottom: 2px dotted #7cafaa;
+}
+.routeKey span:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a2e9d7;
+  margin-right: 7px;
+}
+.routeKey span:nth-child(3):before {
+  background: #ff7947;
+}
+.drill {
+  border: 0;
+}
+.practice {
+  box-shadow: 0 10px 24px #0d383414;
+}
+.walk ol {
+  counter-reset: steps;
+}
+.walk li:before {
+  counter-increment: steps;
+  content: counter(steps, decimal-leading-zero);
+  display: block;
+  font: 600 14px var(--mono);
+  color: #146c66;
+  margin: 6px 0 12px;
+}
+.stages {
+  list-style: none;
+  display: flex;
+  gap: 5px;
+  padding: 0;
+  margin: 0 0 22px;
+}
+.stages li {
+  flex: 1;
+  padding: 7px 0;
+  border-top: 4px solid #d6e1de;
+  color: #516667;
+  font-size: 13px;
+  font-weight: 600;
+}
+.stages li.past {
+  border-color: #248176;
+}
+.stages [aria-current] {
+  border-color: var(--orange);
+  color: #812d09;
+}
+.empty.panel {
+  padding: 32px 14px;
+}
+.empty.panel p {
+  margin: 8px auto 20px;
+}
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  max-width: 680px;
+  margin: 0 auto 22px;
+}
+.roles button {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 10px;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid #bed6ce;
+  background: #eff6f1;
+}
+.roles button:first-child {
+  background: #103c40;
+  color: white;
+  border-color: transparent;
+}
+.roles button:hover {
+  transform: translateY(-3px);
+  border-color: #ff652a;
+}
+.roles svg {
+  width: 26px;
+  height: 26px;
+}
+.roles b {
+  font: 700 21px/1.2 var(--display);
+  letter-spacing: -0.04em;
+}
+.roles span {
+  font-weight: 450;
+  font-size: 14px;
+}
+.roles strong {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.roles button:first-child strong {
+  color: #9fe9da;
+}
+.empty #setup {
+  margin: auto;
+}
+@media (max-width: 790px) {
+  .hero {
+    padding: 30px 0;
+    gap: 26px;
+  }
+  .hero .eyeline {
+    font-size: 10px;
+    margin-bottom: 14px;
+  }
+  #app .intro p {
+    margin: 16px 0 20px;
+    font-size: 16px;
+  }
+  .routeKey {
+    font-size: 11px;
+    gap: 6px;
+    padding: 11px 6px 6px;
+  }
+  .routeKey span:before {
+    width: 6px;
+    height: 6px;
+    margin-right: 4px;
+  }
+  nav a {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+  }
+  .top {
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+}
+@media (max-width: 600px) {
+  .roles {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .roles button {
+    padding: 15px;
+    gap: 6px;
+  }
+  .roles svg {
+    display: none;
+  }
+  .roles strong {
+    padding-top: 2px;
+  }
+  .empty.panel {
+    padding: 18px 12px;
+  }
+  .stages {
+    margin-bottom: 12px;
+  }
+  .stages li {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .hero .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero .intro .actions > * {
+    padding: 12px 4px;
+    font-size: 12px;
+  }
+  .hero .actions svg {
+    display: none;
+  }
+}
+@media (max-width: 790px) {
+  main:has(.empty) {
+    padding-top: 14px;
+  }
+  main:has(.empty) .title {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+  }
+  main:has(.empty) .loghead {
+    margin: 0;
+    padding: 8px 0;
+  }
+}

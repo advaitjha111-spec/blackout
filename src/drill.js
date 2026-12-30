@@ -2,7 +2,7 @@ import { identity, b64, unpack, sign, fold, packet, read } from "./relay.js";
 import { paint, decode } from "./qr.js";
 
 export function drill(panel, devices, update) {
-  panel.innerHTML = `<div id="plan">
+  panel.innerHTML = `<ol class="stages" aria-label="Drill progress"><li>Pack</li><li>Allocate</li><li>Receive</li><li>Review</li></ol><div id="plan">
  <h2>Where should 150 blankets go?</h2>
  <p>River Camp requests 200. Hill Camp requests 100. You have one truck and no signal. Set aside a first load for River before you meet the local team.</p>
  <label for="supplyRange">River Camp <output id="amount" for="supplyRange"></output></label>
@@ -41,7 +41,15 @@ export function drill(panel, devices, update) {
     for (const fact of facts) logs[to].set(fact.id, fact);
     return logs[to].size - before;
   };
+  function stage(index) {
+    panel.querySelectorAll(".stages li").forEach((li, i) => {
+      li.classList.toggle("past", i < index);
+      if (i === index) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
+    });
+  }
   function refresh() {
+    stage(0);
     get("amount").textContent = slider.value + " blankets";
     get("reserved").textContent = 150 - slider.valueAsNumber + " held back";
     get("plan").hidden = false;
@@ -129,6 +137,7 @@ export function drill(panel, devices, update) {
       " makes " +
       c.pledged +
       " for River Camp. Across both camps, 300 are needed and only 270 are available. Decide where the 30-blanket gap falls.";
+    stage(1);
     get("plan").hidden = true;
     get("proof").hidden = false;
     allocation.max = String(c.qty - localOffer.qty);
@@ -183,6 +192,7 @@ export function drill(panel, devices, update) {
     const [a] = fold([...logs[0].values()]),
       [b] = fold([...logs[3].values()]);
     const delivered = a.arrived + b.arrived;
+    stage(delivered === 270 ? 3 : 2);
     get("balance").textContent =
       delivered === 270
         ? "270 received · 30 still needed"

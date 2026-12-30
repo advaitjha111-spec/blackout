@@ -64,22 +64,23 @@ $("modal").onclose = () => {
 };
 function home() {
   app.innerHTML = `<div class="hero">
+ <svg class="contours" viewBox="0 0 900 540" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: 25 }, (_, i) => `<path transform="translate(${i * 14} ${-i * 5})" d="M-260 495 C170 230 -130 710 294 483 S230 70 627 -12 S665 -130 960 -167"/>`).join("")}</svg>
  <section class="intro">
+ <div class="eyeline">Offline relief coordination</div>
  <h1>Relief beyond<br>the <em>network.</em></h1>
- <p>When phone service fails, relief teams can carry supply requests on trips they already make. Scan a QR to see what’s promised and what actually arrived.</p>
+ <p>Pass supply requests between camps by QR code. Track what’s promised and what arrives, even when phone networks go down.</p>
  <div class="actions"><a href="#lab" class="primary">${icon("play")} Try the flood drill</a><a href="#desk" class="outline">Open field desk ${icon("arrow")}</a></div>
- </section>${map()}</div>
+ </section><div class="mapMount">${map()}<div class="routeKey"><span>River Camp</span><i></i><span>Warehouse</span><i></i><span>Hill Camp</span></div></div></div>
  <section class="drill">
- <div><h2>One camp gets too much. Another waits.</h2>
- <p>River Camp asks for 200 blankets. A local team promises 120. Across the river, a warehouse sees the original request and prepares another shipment.</p>
- <p>Change the warehouse offer to balance the load. In the flood drill you can redirect surplus blankets to Hill Camp before dispatch.</p></div>
+ <div><div class="eyeline">Supply simulator</div><h2>One camp gets too much. Another waits.</h2>
+ <p>River Camp needs 200 blankets. A local team has already promised 120. Adjust the warehouse offer to see how much could go to Hill Camp.</p></div>
  <div class="practice">
  <label for="stock">Warehouse offer <output id="quantity" for="stock"></output></label>
  <input type="range" id="stock" min="0" max="200" step="10" value="150">
  <div class="distribution" aria-hidden="true"></div>
  <div class="legend"><span>Local team</span><span>Warehouse</span></div>
  <p id="outcome" role="status"></p></div></section>
- <section class="walk"><h2>Before the next supply run</h2>
+ <section class="walk"><div class="eyeline">Field guide</div><h2>Before the next supply run</h2>
  <p>Load the app on each phone while online. Wait for <b>Offline ready</b> before disconnecting.</p>
  <ol><li><b>Request supplies</b>Enter what you need and where to bring it. Show the QR to a volunteer.</li>
  <li><b>Carry the update</b>Scan and save the request. Show it at the warehouse and bring the offer back.</li>
@@ -534,11 +535,17 @@ function desk() {
   const previousStatus = $("filter")?.value || "all";
   const cards = fold(events);
   const options = matches(cards, id.pub);
-  app.innerHTML = `<div class="title"><div><button id="profileBtn" class="tag">${esc(alias)} · ${finger(id)} ✎</button><h1>Field desk</h1></div><div class="actions"><button class="outline" id="scan">${icon("scan")} Scan</button><button class="primary" id="new">${icon("add")} New request</button></div></div>
+  app.innerHTML = `<div class="title"><div><button id="profileBtn" class="tag">${esc(alias)} · ${finger(id)} ✎</button><h1>Field desk</h1></div>${cards.length ? `<div class="actions"><button class="outline" id="scan">${icon("scan")} Scan</button><button class="primary" id="new">${icon("add")} New request</button></div>` : ""}</div>
  <div class="bar loghead"><small>${cards.length} ${cards.length === 1 ? "request" : "requests"} · ${events.length} records</small><button id="sync">${icon("sync")}<span id="conn">${esc(connection)}</span> · Sync</button></div>
  ${cards.length > 1 ? `<div class="requestFilter"><input type="search" id="findCamp" aria-label="Search camps and supplies" placeholder="Search camps and supplies"><select id="filter" aria-label="Request status"><option value="all">All requests</option><option value="open">Still needed</option><option value="extra">Overlapping offers</option><option value="waiting">Awaiting delivery</option><option value="done">Delivered</option></select></div><p id="noCards" hidden>No matching requests. Change the search or status.</p>` : ""}
  <section class="cards">${cards.map((c) => card(c, options.get(c.id))).join("")}</section>
- ${cards.length ? "" : `<div class="empty panel"><div class="badge">${icon("box")}</div><h2>Start a relief handoff</h2><p>At a camp, start a request. At a warehouse, scan a request to offer supplies. Volunteers can carry a saved QR between the two.</p><button class="outline" id="setup">Set up another phone ${icon("phone")}</button></div>`}
+ ${
+   cards.length
+     ? ""
+     : `<div class="empty panel"><h2>Start a handoff</h2><p>Choose what you have in front of you.</p>
+ <div class="roles"><button id="new">${icon("box")}<b>Our camp needs supplies</b><span>Create a request and show its QR to a volunteer.</span><strong>New request →</strong></button>
+ <button id="scan">${icon("scan")}<b>I have a QR code</b><span>Read a request, offer or receipt with a camera or saved image.</span><strong>Scan a code →</strong></button></div><button class="outline" id="setup">Set up another phone ${icon("phone")}</button></div>`
+ }
  <p class="hint">For supply coordination only. This cannot contact emergency services. QR codes are public. Use desk aliases and public pickup points. Device signatures cannot verify someone’s real identity.</p>`;
   $("profileBtn").onclick = setAlias;
   if ($("findCamp")) {
@@ -571,7 +578,9 @@ function desk() {
   $("new").onclick = create;
   $("scan").onclick = scanner;
   $("sync").onclick = syncSetup;
-  if ($("setup")) $("setup").onclick = $("ready").onclick;
+  if ($("setup")) {
+    $("setup").onclick = $("ready").onclick;
+  }
   app.onclick = (e) => {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
