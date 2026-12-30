@@ -48,13 +48,29 @@ function network() {
 window.addEventListener("online", network);
 window.addEventListener("offline", network);
 let mediaStatus = "Waiting for offline setup";
+let preparing = false,
+  retryCount = 0,
+  retryTimer;
+
 function statusLabel() {
+  if ($("retryCache")) {
+    $("retryCache").hidden = cache && mediaStatus === "3D saved";
+    $("retryCache").disabled = preparing || !navigator.onLine;
+    $("retryCache").textContent = !navigator.onLine
+      ? "Reconnect to retry"
+      : preparing
+        ? "Saving offline…"
+        : "Retry download";
+  }
   if ($("cacheState"))
     $("cacheState").textContent = cache
       ? "Field desk saved · " + mediaStatus
       : "Field desk not yet saved";
 }
 function warm() {
+  clearTimeout(retryTimer);
+  preparing = false;
+  retryCount = 0;
   const worker = navigator.serviceWorker?.controller;
   if (!worker) return;
   cache = true;
@@ -64,17 +80,40 @@ function warm() {
   worker.postMessage("warm");
 }
 async function prepare() {
+  if (preparing || !("serviceWorker" in navigator)) return;
+  clearTimeout(retryTimer);
+  preparing = true;
+  statusLabel();
   try {
     const registration = await navigator.serviceWorker.register("./sw.js");
-    if (registration.active && navigator.serviceWorker.controller) warm();
-    else if (registration.installing)
-      registration.installing.addEventListener("statechange", (e) => {
-        if (e.target.state === "redundant" && !cache) {
-          network();
-          statusLabel();
-        }
-      });
+    if (registration.active && navigator.serviceWorker.controller) {
+      warm();
+      return;
+    }
+    const worker =
+      registration.installing || registration.waiting || registration.active;
+    if (!worker) throw Error();
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => finish(false), 55000);
+      function finish(ok) {
+        clearTimeout(timer);
+        worker.removeEventListener("statechange", check);
+        ok ? resolve() : reject();
+      }
+      function check() {
+        if (worker.state === "activated") finish(true);
+        if (worker.state === "redundant") finish(false);
+      }
+      worker.addEventListener("statechange", check);
+      check();
+    });
+    if (!navigator.serviceWorker.controller) throw Error();
+    if (!cache) warm();
   } catch {
+    if (!cache && navigator.onLine && retryCount++ < 1)
+      retryTimer = setTimeout(prepare, 2500);
+  } finally {
+    preparing = false;
     network();
     statusLabel();
   }
@@ -91,6 +130,7 @@ if ("serviceWorker" in navigator && !import.meta.env.DEV) {
     warm();
   });
   window.addEventListener("online", () => (cache ? warm() : prepare()));
+  window.addEventListener("offline", statusLabel);
   if (navigator.serviceWorker.controller) warm();
   prepare();
 } else network();
@@ -99,10 +139,15 @@ $("ready").onclick = async () => {
     "Phone setup",
     `<div class="setup"><canvas id="install"></canvas><div><small id="cacheState" role="status"></small>
  <p>Open this address on every phone while online. Wait for <b>Offline ready</b> for field tools. For the full drill, wait for <b>3D saved</b> too.</p>
- <p class="break">${esc(location.origin + location.pathname)}</p></div></div><p>Turn on airplane mode and reload. Use <b>Field desk → Scan</b> to receive packets. The regular camera app can open this setup link, but only BLACKOUT reads supply packets.</p><p>Stay in the same browser. Private browsing, clearing site data or switching to a different browser can lose access to your device key.</p>`,
+ <p class="break">${esc(location.origin + location.pathname)}</p></div></div><button class="outline wide" id="retryCache" hidden>Retry download</button><p>Turn on airplane mode and reload. Use <b>Field desk → Scan</b> to receive packets. The regular camera app can open this setup link, but only BLACKOUT reads supply packets.</p><p>Stay in the same browser. Private browsing, clearing site data or switching to a different browser can lose access to your device key.</p>`,
   );
   statusLabel();
-  if (!cache && navigator.onLine && "serviceWorker" in navigator) prepare();
+  $("retryCache").onclick = () => {
+    if (!("serviceWorker" in navigator))
+      return fail("This browser does not support offline storage.");
+    if (cache) warm();
+    else prepare();
+  };
   await paint($("install"), location.origin + location.pathname + "#desk");
 };
 $("close").onclick = close;
