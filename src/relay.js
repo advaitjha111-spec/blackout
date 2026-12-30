@@ -66,6 +66,8 @@ export function schema(a) {
       );
     case "offer":
       return a.length === 8 && ref(x) && qty(y);
+    case "short":
+      return a.length === 9 && ref(x) && ref(y) && qty(z);
     case "received":
     case "withdraw":
       return a.length === 8 && ref(x) && ref(y);
@@ -115,6 +117,7 @@ export async function verify(wire) {
   if (kind === "need")
     return { ...f, site: x, item: y, qty: z, urgent: u, note };
   if (kind === "offer") return { ...f, qty: y };
+  if (kind === "short") return { ...f, offer: y, qty: z };
   return { ...f, offer: y };
 }
 export function fold(facts) {
@@ -132,22 +135,33 @@ export function fold(facts) {
       offer.root !== f.root
     )
       continue;
-    if (f.kind === "received" && f.pub === source.pub)
-      status.set(offer.id, "received");
-    if (f.kind === "withdraw" && f.pub === offer.pub && !status.has(offer.id))
-      status.set(offer.id, "withdrawn");
+    const prior = status.get(offer.id);
+    if (
+      f.pub === source.pub &&
+      (f.kind === "received" || (f.kind === "short" && f.qty < offer.qty))
+    ) {
+      const count = f.kind === "received" ? offer.qty : f.qty;
+      if (!prior?.count || count > prior.count)
+        status.set(offer.id, { state: "received", count, record: f.id });
+    }
+    if (f.kind === "withdraw" && f.pub === offer.pub && !prior)
+      status.set(offer.id, { state: "withdrawn", record: f.id });
   }
   const offers = new Map();
   for (const f of ordered)
     if (f.kind === "offer") {
       if (!offers.has(f.root)) offers.set(f.root, []);
-      offers.get(f.root).push({ ...f, state: status.get(f.id) || "promised" });
+      offers
+        .get(f.root)
+        .push({ ...f, ...(status.get(f.id) || { state: "promised" }) });
     }
   for (const f of ordered)
     if (f.kind === "need") {
       const list = offers.get(f.id) || [];
       const sum = (state) =>
-        list.filter((o) => o.state === state).reduce((a, o) => a + o.qty, 0);
+        list
+          .filter((o) => o.state === state)
+          .reduce((a, o) => a + (o.count ?? o.qty), 0);
       const arrived = sum("received"),
         pledged = sum("promised");
       cards.push({
@@ -171,7 +185,7 @@ export function matches(cards, pub) {
     if (!source.excess) continue;
     const own = source.offers
       .filter((o) => o.pub === pub && o.state === "promised")
-      .reduce((total, o) => total + o.qty, 0);
+      .reduce((total, o) => total + (o.count ?? o.qty), 0);
     let spare = Math.min(own, source.excess);
     for (const dest of cards) {
       if (!spare) break;
@@ -214,7 +228,9 @@ export async function read(s) {
       (action.root !== need.id ||
         action.offer !== offer.id ||
         !(
-          (action.kind === "received" && action.pub === need.pub) ||
+          ((action.kind === "received" ||
+            (action.kind === "short" && action.qty < offer.qty)) &&
+            action.pub === need.pub) ||
           (action.kind === "withdraw" && action.pub === offer.pub)
         )))
   )
@@ -224,17 +240,7 @@ export async function read(s) {
 export function frames(card, facts) {
   const out = [];
   for (const offer of card.offers) {
-    const receipt = facts.find(
-      (f) =>
-        f.offer === offer.id &&
-        f.root === card.id &&
-        ((offer.state === "received" &&
-          f.kind === "received" &&
-          f.pub === card.pub) ||
-          (offer.state === "withdrawn" &&
-            f.kind === "withdraw" &&
-            f.pub === offer.pub)),
-    );
+    const receipt = facts.find((f) => f.id === offer.record);
     out.push(packet(receipt ? [card, offer, receipt] : [card, offer]));
   }
   return out.length ? out : [packet([card])];

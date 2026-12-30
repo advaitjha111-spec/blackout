@@ -12,6 +12,9 @@ export const guide = `
 <li><b>Offer what you have.</b> On the second phone, choose <b>Offer supplies</b>. Enter the quantity you can bring. The first phone must scan the updated QR to see the offer.</li>
 <li><b>Confirm delivery.</b> When the supplies physically arrive, tap <b>Received</b> on the first phone. Show the receipt QR to the supplier so both copies agree.</li>
 </ol>
+<h2>What if only part arrives?</h2>
+<p>Wait if more of this shipment is coming. For a final short delivery, enter the actual quantity and sign. This closes the offer and recalculates the gap. If nothing arrived, ask the supplier to withdraw. Update all phones online before a drill so they can read short receipts.</p>
+<h2>Changing shifts</h2><p>Open <b>Shift handover</b> to review unresolved requests and download a CSV. The report includes only records on this device. Scan missing updates before relying on the totals.</p>
 <h2>If the warehouse is further away</h2>
 <p>A relief team can save a request and use <b>Show QR</b> at the warehouse. Bring the updated codes back the same way. Scan each numbered code when there are multiple offers. Scanning the same one twice is safe.</p>
 <h2>What if two people offer too much?</h2>

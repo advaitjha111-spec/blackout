@@ -78,3 +78,22 @@ test("matching caps suggestions at unfulfilled need and my unreceived offer", as
   assert.equal(matches(fold([...list, drop]), b.pub).size, 0);
   assert.equal(matches(fold(list), a.pub).size, 0);
 });
+test("a final short delivery reopens the gap and survives QR replay", async () => {
+  const short = await sign(a, "Desk A", "short", req.id, x.id, 3);
+  const list = [req, x, short, drop];
+  for (const facts of [list, [...list, ...list].reverse()]) {
+    const [card] = fold(facts);
+    assert.deepEqual([card.arrived, card.open, card.pledged], [3, 5, 0]);
+    const [copy] = fold(await read(frames(card, facts)[0]));
+    assert.deepEqual(copy, card);
+  }
+  for (const [key, n] of [
+    [b, 3],
+    [a, 6],
+    [a, 5],
+  ]) {
+    const invalid = await sign(key, "Desk", "short", req.id, x.id, n);
+    await assert.rejects(read(packet([req, x, invalid])));
+    assert.equal(fold([req, x, invalid])[0].arrived, 0);
+  }
+});

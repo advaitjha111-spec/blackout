@@ -1791,3 +1791,42 @@ main:has(.hero) {
     padding: 8px 0;
   }
 }
+#handover {
+  width: 100%;
+  justify-content: space-between;
+  background: #103c40;
+  color: #b4eee2;
+  padding: 14px 18px;
+  text-align: left;
+  border-radius: 10px;
+  gap: 12px;
+  font-size: 14px;
+  margin: 14px 0;
+}
+#handover b {
+  color: white;
+  font-size: 17px;
+}
+#handover:hover {
+  background: #185155;
+}
+#inside .entry {
+  overflow-wrap: anywhere;
+}
+#rebalance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #507779;
+  color: #afeade;
+  font-size: 14px;
+}
+#balanceOffer {
+  background: #e4fbf3;
+  color: #113734;
+  white-space: nowrap;
+  border-radius: 7px;
+  padding: 12px;
+}

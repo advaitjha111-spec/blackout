@@ -68,18 +68,18 @@ function home() {
  <section class="intro">
  <div class="eyeline">Offline relief coordination</div>
  <h1>Relief beyond<br>the <em>network.</em></h1>
- <p>Pass supply requests between camps by QR code. Track what’s promised and what arrives, even when phone networks go down.</p>
+ <p>Two teams promise the same blankets. One camp gets too many, another goes without. Exchange signed QR codes to catch the overlap before dispatch, even offline.</p>
  <div class="actions"><a href="#lab" class="primary">${icon("play")} Try the flood drill</a><a href="#desk" class="outline">Open field desk ${icon("arrow")}</a></div>
  </section><div class="mapMount">${map()}<div class="routeKey"><span>River Camp</span><i></i><span>Warehouse</span><i></i><span>Hill Camp</span></div></div></div>
  <section class="drill">
  <div><div class="eyeline">Supply simulator</div><h2>One camp gets too much. Another waits.</h2>
- <p>River Camp needs 200 blankets. A local team has already promised 120. Adjust the warehouse offer to see how much could go to Hill Camp.</p></div>
+ <p>River Camp needs 200 blankets. A local team has already promised 120. The warehouse has 150. Adjust its offer to River Camp and see what remains for Hill Camp.</p></div>
  <div class="practice">
  <label for="stock">Warehouse offer <output id="quantity" for="stock"></output></label>
- <input type="range" id="stock" min="0" max="200" step="10" value="150">
+ <input type="range" id="stock" min="0" max="150" step="10" value="150">
  <div class="distribution" aria-hidden="true"></div>
  <div class="legend"><span>Local team</span><span>Warehouse</span></div>
- <p id="outcome" role="status"></p></div></section>
+ <p id="outcome" role="status"></p><div id="rebalance"><span id="remaining"></span><button id="balanceOffer">Balance load</button></div></div></section>
  <section class="walk"><div class="eyeline">Field guide</div><h2>Before the next supply run</h2>
  <p>Load the app on each phone while online. Wait for <b>Offline ready</b> before disconnecting.</p>
  <ol><li><b>Request supplies</b>Enter what you need and where to bring it. Show the QR to a volunteer.</li>
@@ -96,6 +96,8 @@ function home() {
       ...(qty ? [{ kind: "offer", root: "gate", id: "warehouse", qty }] : []),
     ]);
     $("quantity").textContent = qty + " blankets";
+    $("remaining").textContent = 150 - qty + " available for Hill Camp";
+    $("balanceOffer").textContent = qty === 80 ? "Reset offer" : "Balance load";
     app.querySelector(".distribution").innerHTML = Array.from(
       { length: 32 },
       (_, i) =>
@@ -106,6 +108,10 @@ function home() {
       : c.open
         ? `${c.pledged} offered. River Camp still needs ${c.open}.`
         : "Exactly 200 offered. Check delivery before closing the request.";
+  };
+  $("balanceOffer").onclick = () => {
+    stock.value = stock.valueAsNumber === 80 ? 150 : 80;
+    stock.oninput();
   };
   stock.oninput();
 }
@@ -272,7 +278,7 @@ function display(rid, focus, batch) {
     const { card, o } = pages[i];
     $("qrSite").textContent = card.site + " · " + card.qty + " × " + card.item;
     $("caption").textContent = o
-      ? o.desk + " · " + o.qty + " " + o.state
+      ? o.desk + " · " + offerStatus(o)
       : "Signed by " + c.desk + " · " + finger(c);
     paint($("packet"), list[i]).catch(() =>
       fail("QR too dense. Copy the packet instead."),
@@ -320,7 +326,7 @@ async function receive(payload) {
       diff.length ? "Review handoff" : "Already on this desk",
       `<small class="safe">✓ SIGNATURES VERIFIED</small>
   <h3>${first.qty} × ${esc(first.item)} · ${esc(first.site)}</h3><p>${esc(first.note)}</p>
-  ${list.map((f) => `<div class="entry"><b>${esc(f.kind)} ${f.qty || ""}</b>${owner(f)}</div>`).join("")}
+  ${list.map((f) => `<div class="entry"><b>${f.kind === "short" ? "Final delivery of" : esc(f.kind)} ${f.qty || ""}</b>${owner(f)}</div>`).join("")}
   <p>${diff.length ? "Check the device fingerprints with your team. A signature confirms the key, not a person’s identity." : "Duplicate scans do not change quantities."}</p>
   <button id="accept" class="dark wide">${diff.length ? "Save " + diff.length + " new record" + (diff.length === 1 ? "" : "s") : "Done"}</button>`,
     );
@@ -408,6 +414,7 @@ function scanner() {
   };
 }
 function action(c, kind, offer) {
+  const snapshot = events;
   const giving = kind === "offer";
   const title = giving
     ? "Offer supplies"
@@ -417,9 +424,27 @@ function action(c, kind, offer) {
   show(
     title,
     `<form id="update"><p>${c.qty} × ${esc(c.item)} for ${esc(c.site)}</p>
- ${giving ? `<label>Offering desk<input id="by" required maxlength="32" value="${esc(alias)}" placeholder="Warehouse"></label><label>Supply quantity<input id="qty" type="number" min="1" max="${c.open}" value="${c.open}" required></label>` : `<p>${kind === "received" ? "Sign only after you physically receive" : "Remove your pledge of"} <b>${offer.qty} units</b> from ${esc(offer.desk)}. This action creates a permanent signed record.</p>`}
+ ${giving ? `<label>Offering desk<input id="by" required maxlength="32" value="${esc(alias)}" placeholder="Warehouse"></label><label>Supply quantity<input id="qty" type="number" min="1" max="${c.open}" value="${c.open}" required></label>` : `<p>${esc(offer.desk)} promised <b>${offer.qty} units</b>.</p>${kind === "received" ? `<label>Final quantity received<input id="actual" type="number" min="1" max="${offer.qty}" required value="${offer.qty}"></label><p id="impact" aria-live="polite"></p>` : "Withdraw this entire offer?"}`}
  <button class="primary wide">${title}</button></form>`,
   );
+  if ($("actual")) {
+    const input = $("actual");
+    input.oninput = () => {
+      const qty = input.valueAsNumber;
+      $("impact").textContent = !input.validity.valid
+        ? "Enter a whole amount from 1 to " + offer.qty
+        : qty === offer.qty
+          ? "Sign only once the whole offer has arrived. This closes the offer."
+          : "This closes the offer " +
+            (offer.qty - qty) +
+            " short. " +
+            Math.max(0, c.qty - c.arrived - c.pledged + offer.qty - qty) +
+            " units will be open. If more are on the way, wait.";
+      $("update").querySelector("button").textContent =
+        qty < offer.qty ? "Sign short delivery" : "Confirm delivery";
+    };
+    input.oninput();
+  }
   $("update").onsubmit = async (e) => {
     e.preventDefault();
     e.submitter.disabled = true;
@@ -428,15 +453,15 @@ function action(c, kind, offer) {
       const f = await sign(
         id,
         name,
-        kind,
-        c.id,
-        giving ? +$("qty").value : offer.id,
+        ...(kind === "received" && $("actual").valueAsNumber < offer.qty
+          ? ["short", c.id, offer.id, $("actual").valueAsNumber]
+          : [kind, c.id, giving ? +$("qty").value : offer.id]),
       );
       if (giving) {
         alias = name;
         localStorage.setItem("bo-label", alias);
       }
-      await merge([f]);
+      await merge([f], false, snapshot);
       display(c.id, giving ? f.id : offer.id);
     } catch (err) {
       fail(err.message);
@@ -500,6 +525,11 @@ function syncSetup() {
     };
   }
 }
+function offerStatus(o) {
+  return o.count && o.count < o.qty
+    ? o.count + " of " + o.qty + " received"
+    : o.qty + " " + o.state;
+}
 function card(c, alternatives) {
   const mine = c.pub === id.pub;
   const delivered = c.arrived >= c.qty;
@@ -521,10 +551,82 @@ function card(c, alternatives) {
  <div class="numbers"><span>${c.open} open</span><span>${c.pledged} promised</span><span>${c.arrived} received</span></div>
  ${c.excess ? `<p class="warning">${c.excess} extra. Check with suppliers before dispatch. Only a supplier can withdraw its own offer.</p>` : ""}
  ${alternatives ? `<div class="alternative"><b>Other camps need this supply</b><ul>${alternatives.map((a) => `<li>${esc(a.site)} could use ${a.qty} from your offer. <button class="outline" data-act="move" data-to="${a.destination}">Review transfer</button></li>`).join("")}</ul>Verify stock, units and current needs first. No supplies have moved.</div>` : ""}
- ${c.offers.map((o) => `<div class="entry"><div><b>${o.qty} ${o.state}</b>${owner(o)}</div>${o.state === "promised" ? (mine ? `<button class="outline" data-act="received" data-offer="${o.id}">Received</button>` : o.pub === id.pub ? `<button class="outline" data-act="withdraw" data-offer="${o.id}">Withdraw</button>` : "") : ""}</div>`).join("")}
+ ${c.offers.map((o) => `<div class="entry"><div><b>${offerStatus(o)}</b>${owner(o)}</div>${o.state === "promised" ? (mine ? `<button class="outline" data-act="received" data-offer="${o.id}">Received</button>` : o.pub === id.pub ? `<button class="outline" data-act="withdraw" data-offer="${o.id}">Withdraw</button>` : "") : ""}</div>`).join("")}
  ${c.excess ? "" : `<p class="nextAction">${next}</p>`}
  <div class="actions"><button class="dark" data-act="show">${icon("qr")} Show QR</button>
  ${!mine && c.open ? '<button class="outline" data-act="offer">Offer supplies</button>' : ""}</div></article>`;
+}
+function reportDesk(cards) {
+  const gaps = cards.filter((c) => c.open);
+  const overlaps = cards.filter((c) => c.excess);
+  const short = cards.filter((c) =>
+    c.offers.some((o) => o.count && o.count < o.qty),
+  );
+  show(
+    "Shift handover",
+    `<p>This phone only · ${cards.length} requests. A request can appear in several groups.</p>
+ ${[
+   ["Still needed", gaps, (c) => c.open],
+   ["Extra offers or deliveries", overlaps, (c) => c.excess],
+   [
+     "Short deliveries",
+     short,
+     (c) => c.offers.reduce((n, o) => n + (o.count ? o.qty - o.count : 0), 0),
+   ],
+ ]
+   .map(
+     ([label, list, value]) =>
+       `<h3>${label} (${list.length})</h3>${list.map((c) => `<div class="entry"><span>${esc(c.site)}</span><b>${value(c)} × ${esc(c.item)}</b></div>`).join("")}`,
+   )
+   .join("")}
+ <p>CSV includes all local requests and camp names. Keep it private. It cannot restore signed records.</p>
+ <button id="csv" class="dark wide">Download CSV</button>`,
+  );
+  $("csv").onclick = () => {
+    const rows = [
+      [
+        "Request ID",
+        "Camp",
+        "Supply",
+        "Priority",
+        "Requested",
+        "Promised",
+        "Received",
+        "Open",
+        "Extra",
+        "Short deliveries (units)",
+      ],
+      ...cards.map((c) => [
+        c.id,
+        c.site,
+        c.item,
+        c.urgent ? "High" : "Normal",
+        c.qty,
+        c.pledged,
+        c.arrived,
+        c.open,
+        c.excess,
+        c.offers.reduce((n, o) => n + (o.count ? o.qty - o.count : 0), 0),
+      ]),
+    ];
+    const quote = (v) =>
+      '"' +
+      String(v)
+        .replace(/^([\s]*[=+@-])/, "'$1")
+        .replaceAll('"', '""') +
+      '"';
+    const url = URL.createObjectURL(
+      new Blob(
+        ["\ufeff", rows.map((row) => row.map(quote).join(",")).join("\r\n")],
+        { type: "text/csv;charset=utf-8" },
+      ),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "blackout-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
 }
 function desk() {
   if (!id) {
@@ -537,6 +639,7 @@ function desk() {
   const options = matches(cards, id.pub);
   app.innerHTML = `<div class="title"><div><button id="profileBtn" class="tag">${esc(alias)} · ${finger(id)} ✎</button><h1>Field desk</h1></div>${cards.length ? `<div class="actions"><button class="outline" id="scan">${icon("scan")} Scan</button><button class="primary" id="new">${icon("add")} New request</button></div>` : ""}</div>
  <div class="bar loghead"><small>${cards.length} ${cards.length === 1 ? "request" : "requests"} · ${events.length} records</small><button id="sync">${icon("sync")}<span id="conn">${esc(connection)}</span> · Sync</button></div>
+ ${cards.length ? `<button id="handover"><span><b>Shift handover</b><br>${cards.filter((c) => c.open).length} requests with gaps · ${cards.filter((c) => c.excess).length} with surplus</span>View report →</button>` : ""}
  ${cards.length > 1 ? `<div class="requestFilter"><input type="search" id="findCamp" aria-label="Search camps and supplies" placeholder="Search camps and supplies"><select id="filter" aria-label="Request status"><option value="all">All requests</option><option value="open">Still needed</option><option value="extra">Overlapping offers</option><option value="waiting">Awaiting delivery</option><option value="done">Delivered</option></select></div><p id="noCards" hidden>No matching requests. Change the search or status.</p>` : ""}
  <section class="cards">${cards.map((c) => card(c, options.get(c.id))).join("")}</section>
  ${
@@ -575,6 +678,7 @@ function desk() {
     $("filter").value = previousStatus;
     apply();
   }
+  if ($("handover")) $("handover").onclick = () => reportDesk(cards);
   $("new").onclick = create;
   $("scan").onclick = scanner;
   $("sync").onclick = syncSetup;

@@ -75,12 +75,16 @@ def review(chrome):
         t.set_viewport_size({"width": width, "height": 844})
         stock = t.locator("#stock")
         stock.press("End")
-        expect(t.locator("#outcome")).to_contain_text("120 extra")
+        expect(t.locator("#outcome")).to_contain_text("70 extra")
         stock.press("Home")
         expect(t.locator("#outcome")).to_contain_text("needs 80")
         for _ in range(8):
             stock.press("ArrowRight")
         expect(t.locator("#outcome")).to_contain_text("Exactly 200")
+        click(t, "#balanceOffer")
+        expect(stock).to_have_value("150")
+        click(t, "#balanceOffer")
+        expect(t.locator("#remaining")).to_contain_text("70 available")
         shot(t, f"overview{width}")
         for page in ("guide", "privacy", "lab"):
             click(t, f'a[href="#{page}"]')
@@ -239,6 +243,27 @@ def transfer(chrome):
             expect(
                 t.locator(".supply").filter(has_text=site).locator(".numbers")
             ).to_contain_text(f"{total} promised")
+    a.locator(".supply").filter(has_text="Hill").locator("[data-act=received]").click()
+    a.locator("#actual").fill("3")
+    expect(a.locator("#impact")).to_contain_text("9 units will be open")
+    click(a, "#update button")
+    short = qr(a, "short")
+    give(b, short)
+    assert give(b, short) == "Already on this desk"
+    b.reload()
+    expect(b.locator(".supply").filter(has_text="Hill")).to_contain_text(
+        "3 of 5 received"
+    )
+    click(b, "#handover")
+    expect(b.locator("#inside")).to_contain_text("Short deliveries (1)")
+    shot(b, "handover")
+    with b.expect_download() as dl:
+        click(b, "#csv")
+    import csv
+
+    with dl.value.path().open(encoding="utf-8-sig") as report:
+        row = next(r for r in csv.DictReader(report) if r["Camp"] == "Hill")
+        assert (row["Received"], row["Open"], row["Promised"]) == ("3", "9", "0")
     for t in (a, b, c):
         t.close()
     print("PASS offline transfer, partial replacement, replay and reload", flush=True)
