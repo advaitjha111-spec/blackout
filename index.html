@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BLACKOUT — Offline supply relay</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f5f4ef" />
+    <meta
+      name="description"
+      content="Pass supply requests between phones with offline QR codes. Coordinate pledges and signed receipts without a shared network."
+    />
+    <link rel="icon" href="./icon.svg" />
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="apple-touch-icon" href="./app192.png" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a href="#home" class="brand"
+          ><img src="./icon.svg" alt="" />BLACKOUT</a
+        >
+        <nav>
+          <a href="#home">Overview</a><a href="#desk">Field desk</a
+          ><a href="#lab">Relay lab</a><button id="guide">Guide</button>
+        </nav>
+        <button id="ready">
+          <span class="led"></span><span id="readyText">Preparing offline</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap" id="app"></main>
+    <footer class="wrap">
+      <div>BLACKOUT &nbsp; / &nbsp; FIELD PROTOTYPE 01</div>
+      <div>
+        <a
+          href="https://github.com/advaitjha111-spec/blackout"
+          target="_blank"
+          rel="noopener"
+          >Source ↗</a
+        >
+        &nbsp; · &nbsp; <button id="privacy">Privacy & limits</button>
+      </div>
+    </footer>
+    <dialog id="modal" aria-labelledby="dialogTitle">
+      <div class="bar">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" aria-label="Close dialog">×</button>
+      </div>
+      <section id="inside"></section>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+    <noscript>This offline relay needs JavaScript to verify QR codes.</noscript>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

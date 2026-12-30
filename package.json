@@ -1,1 +1,22 @@
-{"name":"blackout-relay","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build && node tools/cache.mjs","test":"node --test test/*.test.js"},"dependencies":{"jsqr":"^1.4.0","qrcode":"^1.5.4","three":"latest","@fontsource-variable/space-grotesk":"latest","@fontsource-variable/inter":"latest","@fontsource/ibm-plex-mono":"latest"},"devDependencies":{"vite":"^7.3.8","prettier":"^3.6.0"}}
+{
+  "name": "blackout-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node tools/cache.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
+    "three": "latest",
+    "@fontsource-variable/space-grotesk": "latest",
+    "@fontsource-variable/inter": "latest",
+    "@fontsource/ibm-plex-mono": "latest"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8",
+    "prettier": "^3.6.0"
+  }
+}

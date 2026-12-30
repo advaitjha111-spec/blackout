@@ -1,0 +1,9 @@
+.venv
+node_modules
+.git
+dist
+artifacts
+.env*
+*.log
+*.mp4
+__pycache__
