@@ -1,10 +1,11 @@
+import { home } from "./home.js";
 import { nearby } from "./nearby.js";
 import { guide, privacy } from "./help.js";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/space-grotesk/index.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
-import { map, $, icon, show, close, toast, fail, esc, finger } from "./ui.js";
+import { $, icon, show, close, toast, fail, esc, finger } from "./ui.js";
 import { random, fold, frames, sign, read, matches } from "./relay.js";
 import { myKey, all, save, clear } from "./store.js";
 import { paint, scan, capture } from "./qr.js";
@@ -65,59 +66,6 @@ $("modal").onclose = () => {
   camera = null;
   $("inside").replaceChildren();
 };
-function home() {
-  app.innerHTML = `<div class="hero">
- <svg class="contours" viewBox="0 0 900 540" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: 25 }, (_, i) => `<path transform="translate(${i * 14} ${-i * 5})" d="M-260 495 C170 230 -130 710 294 483 S230 70 627 -12 S665 -130 960 -167"/>`).join("")}</svg>
- <section class="intro">
- <div class="eyeline">Offline relief coordination</div>
- <h1>Relief beyond<br>the <em>network.</em></h1>
- <p>Two teams promise the same blankets. One camp gets too many, another goes without. Exchange signed QR codes to catch the overlap before dispatch, even offline.</p>
- <div class="actions"><a href="#lab" class="primary">${icon("play")} Try the flood drill</a><a href="#desk" class="outline">Open field desk ${icon("arrow")}</a></div>
- </section><div class="mapMount">${map()}<div class="routeKey"><span>River Camp</span><i></i><span>Warehouse</span><i></i><span>Hill Camp</span></div></div></div>
- <section class="drill">
- <div><div class="eyeline">Supply simulator</div><h2>One camp gets too much. Another waits.</h2>
- <p>River Camp needs 200 blankets. A local team has already promised 120. The warehouse has 150. Adjust its offer to River Camp and see what remains for Hill Camp.</p></div>
- <div class="practice">
- <label for="stock">Warehouse offer <output id="quantity" for="stock"></output></label>
- <input type="range" id="stock" min="0" max="150" step="10" value="150">
- <div class="distribution" aria-hidden="true"></div>
- <div class="legend"><span>Local team</span><span>Warehouse</span></div>
- <p id="outcome" role="status"></p><div id="rebalance"><span id="remaining"></span><button id="balanceOffer">Balance load</button></div></div></section>
- <section class="walk"><div class="eyeline">Field guide</div><h2>Before the next supply run</h2>
- <p>Load the app on each phone while online. Wait for <b>Offline ready</b> before disconnecting.</p>
- <ol><li><b>Request supplies</b>Enter what you need and where to bring it. Show the QR to a volunteer.</li>
- <li><b>Carry the update</b>Scan and save the request. Show it at the warehouse and bring the offer back.</li>
- <li><b>Confirm arrival</b>Scan the offer. Mark it received only when the supplies arrive.</li></ol>
- <div class="actions"><a class="dark" href="#guide">Two-phone field guide ${icon("arrow")}</a><a class="outline" href="#privacy">Privacy policy</a></div></section>`;
-  const stock = $("stock");
-  const example = { kind: "need", id: "gate", qty: 200 };
-  stock.oninput = () => {
-    const qty = stock.valueAsNumber;
-    const [c] = fold([
-      example,
-      { kind: "offer", root: "gate", id: "relief team", qty: 120 },
-      ...(qty ? [{ kind: "offer", root: "gate", id: "warehouse", qty }] : []),
-    ]);
-    $("quantity").textContent = qty + " blankets";
-    $("remaining").textContent = 150 - qty + " available for Hill Camp";
-    $("balanceOffer").textContent = qty === 80 ? "Reset offer" : "Balance load";
-    app.querySelector(".distribution").innerHTML = Array.from(
-      { length: 32 },
-      (_, i) =>
-        `<i class="${i < 12 ? "runner" : i * 10 < c.pledged ? "supply" : ""}"></i>`,
-    ).join("");
-    $("outcome").textContent = c.excess
-      ? `${c.pledged} offered. That’s ${c.excess} extra.`
-      : c.open
-        ? `${c.pledged} offered. River Camp still needs ${c.open}.`
-        : "Exactly 200 offered. Check delivery before closing the request.";
-  };
-  $("balanceOffer").onclick = () => {
-    stock.value = stock.valueAsNumber === 80 ? 150 : 80;
-    stock.oninput();
-  };
-  stock.oninput();
-}
 function setAlias() {
   show(
     "Name this desk",
@@ -813,6 +761,16 @@ async function navigate() {
   endLab();
   app.onclick = null;
   route = location.hash.slice(1) || "home";
+  if (!["desk", "lab", "guide", "privacy", "home"].includes(route))
+    route = "home";
+  document.body.dataset.page = route;
+  $("navLearn").onclick =
+    route === "home"
+      ? (e) => {
+          e.preventDefault();
+          $("learn").click();
+        }
+      : null;
   document
     .querySelectorAll("nav a")
     .forEach((a) =>
@@ -847,8 +805,11 @@ async function navigate() {
     return;
   }
   if (route === "lab") endLab = await lab();
-  else home();
-  const el = $("map");
+  else {
+    home(app);
+    if (location.hash === "#learn") $("learn").click();
+  }
+  const el = $("map") || $("orbit");
   if (el)
     $("orbit").onclick = async () => {
       show(
@@ -889,7 +850,7 @@ async function navigate() {
         tabs[0].click();
       }
     };
-  if (el)
+  if ($("map"))
     import("./terrain.js")
       .then((m) => {
         if (el.isConnected) dispose = m.terrain(el);

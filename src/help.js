@@ -2,6 +2,7 @@ export const guide = `
 <article class="reading">
 <a href="#home">← Home</a>
 <h1>How to use BLACKOUT</h1>
+<a href="#learn" id="guidePractice" class="dark">Practice a handoff ↗</a>
 <p>Use this for routine relief supplies on existing, approved trips between camps and warehouses. Never cross floodwater to carry a message. Each phone keeps its own copy. A scan carries an update only as far as the next phone.</p>
 <h2>Before you lose signal</h2>
 <p>Open BLACKOUT online on each phone. Tap the status at the top to show a setup QR for another phone. Wait for <b>Offline ready</b>, then switch to airplane mode and reload to check. Stay in the same browser. Avoid private tabs.</p>

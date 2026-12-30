@@ -47,21 +47,13 @@ def review(chrome):
     errors = []
     t.on("pageerror", lambda e: errors.append(str(e)))
     t.goto(BASE + "/#home")
-    expect(t.locator(".motion")).to_have_attribute(
-        "aria-label", "Pause relief simulation"
-    )
-    assert t.locator(".venue").evaluate(
+    assert t.locator(".island img").evaluate(
         "async img=>{await img.decode();return img.naturalWidth>0}"
     )
-    click(t, ".motion")
-    expect(t.locator(".motion")).to_have_text("Play route")
-    click(t, ".motion")
-    expect(t.locator(".motion")).to_have_text("Pause")
-    expect(t.locator(".trip")).to_have_text("Carrying the camp request", timeout=15000)
     click(t, ".intro a[href='#desk']")
     expect(t.locator("#new")).to_be_visible()
     click(t, ".brand")
-    click(t, ".intro a[href='#lab']")
+    click(t, ".walk a[href='#lab']")
     click(t, "#tourMode")
     click(t, "#play")
     expect(t.locator("#step")).to_have_text("Step 1 of 10")
@@ -73,7 +65,10 @@ def review(chrome):
     click(t, 'nav a[href="#home"]')
     for width in (390, 1366):
         t.set_viewport_size({"width": width, "height": 844})
+        click(t, "#learn")
+        click(t, "#nextLesson")
         stock = t.locator("#stock")
+        expect(stock).to_be_visible()
         stock.press("End")
         expect(t.locator("#outcome")).to_contain_text("70 extra")
         stock.press("Home")
@@ -84,10 +79,26 @@ def review(chrome):
         click(t, "#balanceOffer")
         expect(stock).to_have_value("150")
         click(t, "#balanceOffer")
-        expect(t.locator("#remaining")).to_contain_text("70 available")
+        expect(t.locator("#outcome")).to_contain_text("70 stay")
+        click(t, "#nextLesson")
+        click(t, "[data-count='80']")
+        expect(t.locator("#feedback")).to_contain_text("promise")
+        click(t, "[data-count='60']")
+        expect(t.locator("#exercise h3")).to_contain_text("20 blankets")
+        click(t, "#nextLesson")
+        expect(t.locator("#feedback")).to_contain_text("Duplicate ignored")
+        click(t, "#exercise a")
+        expect(t.locator(".supply")).to_have_count(0)
+        expect(t.locator(".empty")).to_be_visible()
+        click(t, ".brand")
+        expect(t.locator("#learn")).to_be_visible()
+        t.wait_for_timeout(850)
         shot(t, f"overview{width}")
         for page in ("guide", "privacy", "lab"):
-            click(t, f'a[href="#{page}"]')
+            click(
+                t,
+                f'.walk a[href="#{page}"]' if page == "guide" else f'a[href="#{page}"]',
+            )
             expect(
                 t.locator(".reading" if page != "lab" else "#compare")
             ).to_be_visible()
@@ -174,7 +185,7 @@ def review(chrome):
     expect(t.locator("#new")).to_be_visible()
     click(t, 'footer a[href="#privacy"]')
     click(t, '.reading a[href="#home"]')
-    click(t, '.walk a[href="#privacy"]')
+    click(t, 'footer a[href="#privacy"]')
     click(t, '.reading a[href="#desk"]')
     click(t, 'footer a[href="#guide"]')
     click(t, '.reading a[href="#privacy"]')
