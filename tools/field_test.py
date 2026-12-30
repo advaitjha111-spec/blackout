@@ -384,7 +384,7 @@ def run(chrome):
     image = a.locator("#packet").evaluate("el=>el.toDataURL()")
     first = qr(a, "first")
     click(a, "#scan")
-    click(a, "summary")
+    click(a, "#inside summary")
     a.locator("#raw").fill("invalid")
     click(a, "#decode")
     expect(a.locator("#error")).to_contain_text("Invalid")
