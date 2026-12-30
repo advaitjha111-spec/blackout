@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {identity,sign,verify,fold,packet,read,frames} from '../src/relay.js'
+const [a,b,c]=await Promise.all([identity(),identity(),identity()])
+const req=await sign(a,'Desk A','need','Gate 2','Torches',8,1,'')
+const x=await sign(b,'Desk B','offer',req.id,5)
+const y=await sign(c,'Desk C','offer',req.id,5)
+const receipt=await sign(a,'Desk A','received',req.id,x.id)
+const drop=await sign(b,'Desk B','withdraw',req.id,x.id)
+test('independent offers, duplicate scans and arbitrary packet order converge',()=>{
+ const list=[req,x,y,receipt,drop]
+ const [card]=fold(list)
+ assert.equal(card.excess,2)
+ assert.equal(card.arrived,5)
+ assert.equal(card.pledged,5)
+ for(let i=0;i<50;i++)assert.deepEqual(fold([...list,...list].sort(()=>Math.random()-.5)),[card])
+})
+test('only requester can confirm and only supplier can withdraw',async()=>{
+ const fake=await sign(c,'Desk A','received',req.id,x.id)
+ const cancel=await sign(c,'Desk B','withdraw',req.id,x.id)
+ const [card]=fold([req,x,fake,cancel])
+ assert.equal(card.arrived,0)
+ assert.equal(card.pledged,5)
+ assert.equal(fold([req,x,drop])[0].open,8)
+})
+test('carry, scan, receipt and restore',async()=>{
+ const list=[req,x,y,receipt]
+ const [card]=fold(list)
+ const result=(await Promise.all(frames(card,list).map(read))).flat()
+ assert.deepEqual(fold(result),[card])
+ assert.deepEqual(await read(packet([req])),[req])
+ assert.equal(a.secret.extractable,false)
+})
+test('malformed, altered and overlong packets are rejected',async()=>{
+ await assert.rejects(verify(req.wire.split('.')[0]+'.'+x.wire.split('.')[1]))
+ await assert.rejects(read('BR1:abc'))
+ await assert.rejects(read('https://example.org'))
+ await assert.rejects(sign(a,'B','need','site','',4,0,''))
+ await assert.rejects(sign(a,'B','offer',req.id,-2))
+})
