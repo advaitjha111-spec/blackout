@@ -2366,3 +2366,172 @@ nav a[href="#lab"] {
     }
   }
 }
+.routeDemo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 26px;
+  margin: 44px 0 24px;
+}
+.routeDemo > div:not(.track) {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.routeDemo > div > svg {
+  width: clamp(65px, 7vw, 106px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.track {
+  position: relative;
+  border-top: 2px dashed #777;
+  margin-bottom: 24px;
+}
+#parcel {
+  position: absolute;
+  left: 100%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  background: white;
+  color: black;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+}
+#parcel.inbound {
+  left: 0;
+}
+.routeCaption {
+  border-block: 1px solid #474747;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 16px;
+  padding: 6px 0;
+}
+#replayRoute {
+  min-height: 44px;
+  color: #ddd;
+  white-space: nowrap;
+}
+#trace #practiceCode summary {
+  cursor: pointer;
+  padding: 16px 0;
+  color: #ccc;
+}
+#trace #returnOffer {
+  text-decoration: none;
+}
+#trace .chapter {
+  margin-bottom: 22px;
+}
+#trace .handoff {
+  min-height: 58svh;
+  gap: 6vw;
+}
+#trace #steps {
+  margin: 0 0 34px;
+}
+#trace #feedback:empty {
+  display: none;
+}
+#trace .slip {
+  flex-wrap: wrap;
+}
+.fieldGuide #guidePractice {
+  margin: 0;
+}
+.fieldGuide aside {
+  padding: 14px 20px;
+  background: #efefef;
+  border-left: 3px solid #111;
+  margin: 26px 0;
+}
+.fieldGuide details {
+  border-top: 1px solid #ccc;
+}
+.fieldGuide details:last-of-type {
+  border-bottom: 1px solid #ccc;
+}
+.fieldGuide summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  cursor: pointer;
+  list-style: none;
+  font-size: clamp(18px, 2vw, 23px);
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  line-height: 1.25;
+  padding: 21px 0;
+}
+.fieldGuide summary::-webkit-details-marker {
+  display: none;
+}
+.fieldGuide summary span {
+  font: 14px monospace;
+  color: #555;
+}
+.fieldGuide summary:after {
+  content: "+";
+  margin-left: auto;
+  font-size: 25px;
+  font-weight: 400;
+}
+.fieldGuide details[open] summary:after {
+  transform: rotate(45deg);
+}
+.fieldGuide ol {
+  margin: 0 0 26px;
+  padding-left: 56px;
+}
+.fieldGuide li {
+  padding-left: 8px;
+  line-height: 1.45;
+  margin: 0 0 14px;
+  color: #333;
+}
+.fieldGuide li::marker {
+  font: 14px monospace;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fieldGuide summary:after {
+    transition: transform 0.2s;
+  }
+  .fieldGuide details[open] ol,
+  #practiceCode[open] #sampleCode {
+    animation: rise 0.28s both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #replayRoute {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  #trace .handoff {
+    gap: 42px;
+  }
+  .routeDemo {
+    margin: 24px 0 18px;
+  }
+  .routeCaption {
+    font-size: 14px;
+  }
+  #trace #steps {
+    margin-bottom: 20px;
+  }
+  .fieldGuide ol {
+    padding-left: 32px;
+  }
+  .fieldGuide .actions {
+    flex-wrap: wrap;
+  }
+}

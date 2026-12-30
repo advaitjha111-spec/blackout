@@ -1,29 +1,76 @@
+const topics = [
+  [
+    "Prepare both phones",
+    [
+      "Open BLACKOUT online. Tap the status at the top to show the setup QR for the second phone.",
+      "Wait for <b>Offline ready</b> on both phones.",
+      "Turn on airplane mode and reload. Use the same browser and avoid private tabs.",
+    ],
+  ],
+  [
+    "Pass a request by QR",
+    [
+      "<b>Camp</b> · Tap <b>New request</b>. Enter River Camp, blankets and 200. Show the QR.",
+      "<b>Warehouse</b> · Tap <b>Scan → Start camera</b>. Confirm the details and device code with the sender before saving.",
+      "<b>Warehouse</b> · Select <b>Offer supplies</b>. Enter the quantity and show the updated QR.",
+      "<b>Camp</b> · Scan the offer. Tap <b>Received</b> when supplies arrive. Show the receipt QR to the supplier.",
+    ],
+  ],
+  [
+    "Sync nearby phones",
+    [
+      "Only pair trusted phones. <b>All records sync both ways.</b>",
+      "Join the same Wi-Fi or hotspot. In airplane mode, turn Wi-Fi back on.",
+      "On both phones open <b>Field desk → Nearby sync</b>.",
+      "<b>Phone 1</b> · Tap <b>Invite another phone</b>.",
+      "<b>Phone 2</b> · Select <b>Scan an invitation</b> and scan phone 1.",
+      "<b>Phone 1</b> · Tap <b>Scan reply</b> and scan phone 2.",
+      "Wait for <b>Nearby connected</b>. Keep both screens awake and tabs open. Compare totals before disconnecting.",
+      "Pair again after a reload or disconnect. If the network blocks pairing, use individual QR codes.",
+    ],
+  ],
+  [
+    "Move updates between distant desks",
+    [
+      "Each phone keeps its own copy. A scan updates only the receiving phone.",
+      "Save the request. Use <b>Show QR</b> at the warehouse and bring the updated codes back.",
+      "Scan every numbered code. Repeats are safe. If the camera struggles, use <b>Read QR image</b> with a saved copy.",
+    ],
+  ],
+  [
+    "Record a short delivery",
+    [
+      "Update both phones online before a drill so they can read short receipts.",
+      "<b>More coming?</b> Wait until the shipment is complete.",
+      "<b>Final delivery?</b> Sign for the actual count. This closes the offer and updates the gap.",
+      "<b>Nothing arrived?</b> Ask the supplier to withdraw the offer.",
+    ],
+  ],
+  [
+    "Resolve overlapping offers",
+    [
+      "Exchange all updated codes before dispatch to reveal excess stock. Only the original supplier can withdraw an offer.",
+      "On the supplying phone, use <b>Review transfer</b> to check other camps with the same supply label.",
+      "Verify units, current needs and that stock has not left. Sign the revised offers.",
+      "Scan every updated QR at each affected desk. Missing records can give incorrect totals.",
+    ],
+  ],
+  [
+    "Hand over a shift",
+    [
+      "Scan missing updates first. Reports only include records on this phone.",
+      "Open <b>Shift handover</b> to review open requests and download a CSV.",
+    ],
+  ],
+];
 export const guide = `
-<article class="reading">
+<article class="reading fieldGuide">
 <a href="#home">← Home</a>
 <h1>How to use BLACKOUT</h1>
-<a href="#learn" id="guidePractice" class="dark">Practice a handoff ↗</a>
-<p>Use this for routine relief supplies on existing, approved trips between camps and warehouses. Never cross floodwater to carry a message. Each phone keeps its own copy. A scan carries an update only as far as the next phone.</p>
-<h2>Before you lose signal</h2>
-<p>Open BLACKOUT online on each phone. Tap the status at the top to show a setup QR for another phone. Wait for <b>Offline ready</b>, then switch to airplane mode and reload to check. Stay in the same browser. Avoid private tabs.</p>
-<h2>Sync two trusted desks nearby</h2>
-<p>Use the same Wi-Fi or hotspot. If you switch to airplane mode, turn Wi-Fi back on. On both phones open <b>Field desk → Nearby sync</b>. Choose <b>Invite another phone</b> on the first and <b>Scan an invitation</b> on the second. On the first, tap <b>Scan reply</b> and scan the second screen. Wait for both desks to say <b>Nearby connected</b>.</p>
-<p>All records now sync both ways. Compare the totals before disconnecting. Keep the tabs open and screens awake. Reloading or losing the connection requires pairing again. If the network isolates devices or the browser blocks local connections, use individual QR codes below.</p>
-<h2>Try a handoff with two phones</h2>
-<ol>
-<li><b>Ask for supplies.</b> On the first phone, open <a href="#desk">Field desk</a> and tap <b>New request</b>. Enter River Camp, blankets and 200. Show the QR to the volunteer.</li>
-<li><b>Pick up the request.</b> On the second phone, tap <b>Scan</b> and <b>Start camera</b>. Check the details and the short device code with the sender before saving. If the camera struggles, use <b>Read QR image</b> with a saved copy.</li>
-<li><b>Offer what you have.</b> On the second phone, choose <b>Offer supplies</b>. Enter the quantity you can bring. The first phone must scan the updated QR to see the offer.</li>
-<li><b>Confirm delivery.</b> When the supplies physically arrive, tap <b>Received</b> on the first phone. Show the receipt QR to the supplier so both copies agree.</li>
-</ol>
-<h2>What if only part arrives?</h2>
-<p>Wait if more of this shipment is coming. For a final short delivery, enter the actual quantity and sign. This closes the offer and recalculates the gap. If nothing arrived, ask the supplier to withdraw. Update all phones online before a drill so they can read short receipts.</p>
-<h2>Changing shifts</h2><p>Open <b>Shift handover</b> to review unresolved requests and download a CSV. The report includes only records on this device. Scan missing updates before relying on the totals.</p>
-<h2>If the warehouse is further away</h2>
-<p>A relief team can save a request and use <b>Show QR</b> at the warehouse. Bring the updated codes back the same way. Scan each numbered code when there are multiple offers. Scanning the same one twice is safe.</p>
-<h2>What if two people offer too much?</h2>
-<p>Compare updated codes before dispatch. BLACKOUT flags excess supplies once the offers meet. Only the desk that made an offer can withdraw it. When your own offer overlaps, the desk checks for open requests with the same supply label at other camps. It suggests possible matches using local records. Choose <b>Review transfer</b> on the supplying phone. Verify units, current needs and that stock has not left. Sign the revised offers, then scan every QR at each affected desk. A partial set can show the wrong total. A phone cannot see updates it hasn’t received.</p>
-<p>This is a prototype for routine supplies. Keep a backup plan for urgent needs. BLACKOUT cannot call for help or guarantee delivery.</p>
+<div class="actions"><a href="#learn" id="guidePractice" class="dark">Practice a handoff ↗</a><a href="#desk">Open field desk ↗</a></div>
+<aside><b>Routine supplies only</b><br>Use approved trips. Never cross floodwater to carry a message.</aside>
+${topics.map(([title, items], i) => `<details ${i === 0 ? "open" : ""}><summary><span>0${i + 1}</span>${title}</summary><ol>${items.map((item) => `<li>${item}</li>`).join("")}</ol></details>`).join("")}
+<p>This prototype can’t call for help or guarantee delivery. Keep a backup plan for urgent needs.</p>
 <div class="actions"><a class="dark" href="#lab">Try the flood drill</a><a class="outline" href="#privacy">Privacy policy</a></div>
 </article>`;
 export const privacy = `

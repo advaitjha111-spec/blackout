@@ -27,8 +27,14 @@ export function home(app) {
  <button class="primary" id="sendOffer">Sign offer ↓</button>
  </div></section>
  <section class="walk" id="trace"><div class="chapter"><span>03 &nbsp; Delivery check</span><a href="#lab">Flood drill ↗</a></div>
- <div class="handoff"><div><h2>Follow the handoff.</h2><p>On the field desk, create a request and show its QR. The warehouse scans it and signs an offer. At camp, record what arrives.</p>
- <div id="sampleCode"></div><small>Practice QR · No field records saved</small></div>
+ <div class="handoff"><div><h2>Follow the handoff.</h2>
+ <div class="routeDemo">
+ <div><svg viewBox="0 0 96 76" aria-hidden="true"><path d="M5 66h86M10 66 42 14l31 52M42 14h16l30 52M30 66l12-24 12 24M42 14V3l17 4-17 4"/></svg>River Camp</div>
+ <div class="track"><span id="parcel" aria-hidden="true"></span></div>
+ <div><svg viewBox="0 0 96 76" aria-hidden="true"><path d="M4 66h88M10 66V30L48 9l38 21v36M5 27 48 3l43 24M24 66V33h48v33M24 41h48M24 49h48M36 66V55h12v11M48 55h12v11"/></svg>Warehouse</div>
+ </div>
+ <div class="routeCaption"><b id="routeLabel"></b><button id="replayRoute">Replay ↻</button></div>
+ <details id="practiceCode" hidden><summary>View practice QR</summary><div id="sampleCode"></div></details></div>
  <div><ol id="steps"><li>Request</li><li>Offer</li><li>Receive</li><li>Check</li></ol><div id="exercise"></div>
  <p id="feedback" role="status"></p></div></div>
  </section>`;
@@ -63,6 +69,28 @@ export function home(app) {
       if (i === index) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
+    const inbound = index === 1 || index === 2;
+    get("routeLabel").textContent = [
+      "Request → 200 blankets",
+      "← Signing offer",
+      "← 80 promised",
+      "Receipt → 60 received",
+    ][index];
+    get("practiceCode").hidden = index < 2;
+    get("practiceCode").open = false;
+    const parcel = get("parcel");
+    parcel.innerHTML = index >= 3 ? "✓" : icon("box");
+    parcel.classList.toggle("inbound", inbound);
+    const play = () => {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      parcel.getAnimations().forEach((a) => a.cancel());
+      parcel.animate(
+        [{ left: inbound ? "100%" : "0%" }, { left: inbound ? "0%" : "100%" }],
+        { duration: 1800, easing: "ease-in-out" },
+      );
+    };
+    get("replayRoute").onclick = play;
+    if (index) play();
     panel.innerHTML = body;
     status.textContent = "";
   }
@@ -115,12 +143,19 @@ export function home(app) {
   function begin() {
     stage(
       0,
-      '<h3>Ready to receive?</h3><p>Balance the warehouse offer above, then sign it to generate a practice QR.</p><button id="returnOffer">Adjust offer ↑</button>',
+      '<h3>80 blankets left to cover.</h3><p>Another team has promised 120. Can the warehouse cover the rest?</p><button class="primary" id="returnOffer">Set your offer ↑</button>',
     );
     get("returnOffer").onclick = () => jump(el);
     qr.remove();
   }
   begin();
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      observer.disconnect();
+      if (get("returnOffer")) get("replayRoute").click();
+    }
+  });
+  observer.observe(get("parcel"));
   get("sendOffer").onclick = async () => {
     const send = get("sendOffer");
     send.disabled = slider.disabled = get("balanceOffer").disabled = true;
@@ -152,7 +187,7 @@ export function home(app) {
       accepted = [...list, local];
       stage(
         2,
-        `<h3 tabindex="-1">Only 60 arrived.</h3><p>Back at camp, scan the offer. The warehouse promised 80, but its final shipment contained 60. The local team’s 120 are still on the way. Tap <b>Received</b> and choose the count you can confirm.</p>
+        `<h3 tabindex="-1">Only 60 arrived.</h3><p>The truck is empty. How many blankets can you mark as <b>Received</b>?</p>
  <div class="choices">${[60, 80, 200].map((n) => `<button class="outline" data-count="${n}">${n} blankets</button>`).join("")}</div>`,
       );
       panel.querySelectorAll("[data-count]").forEach(
@@ -182,7 +217,7 @@ export function home(app) {
               stage(
                 3,
                 `<h3 tabindex="-1">${card.open} blankets still needed.</h3>
- <p>The signed receipt closes the warehouse offer. Pass it back to the warehouse. Scan the same receipt twice to see what changes.</p>
+ <p>The other 120 are still on the way. What happens if you scan this receipt twice?</p>
  <div class="slip"><span>${card.arrived} received</span><span>${card.pledged} promised</span><b>${card.open} open</b></div>
  <div class="actions"><button class="primary" id="nextLesson">Scan receipt again</button><button id="retryLesson">Start over</button></div>`,
               );
@@ -197,6 +232,7 @@ export function home(app) {
                   ...accepted,
                   ...(await exchange(returned)),
                 ]);
+                get("routeLabel").textContent = "✓ Receipt already counted";
                 status.textContent =
                   "Duplicate ignored. Still " +
                   again.arrived +
