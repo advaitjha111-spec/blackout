@@ -48,7 +48,7 @@ def review(chrome):
     t.on("pageerror", lambda e: errors.append(str(e)))
     t.goto(BASE + "/#home")
     expect(t.locator(".motion")).to_have_attribute(
-        "aria-label", "Pause courier simulation"
+        "aria-label", "Pause relief simulation"
     )
     assert t.locator(".venue").evaluate(
         "async img=>{await img.decode();return img.naturalWidth>0}"
@@ -57,7 +57,7 @@ def review(chrome):
     expect(t.locator(".motion")).to_have_text("Play route")
     click(t, ".motion")
     expect(t.locator(".motion")).to_have_text("Pause")
-    expect(t.locator(".trip")).to_have_text("Carrying the request", timeout=15000)
+    expect(t.locator(".trip")).to_have_text("Carrying the camp request", timeout=15000)
     click(t, ".intro .primary")
     expect(t.locator("#new")).to_be_visible()
     click(t, ".brand")
@@ -75,12 +75,12 @@ def review(chrome):
         t.set_viewport_size({"width": width, "height": 844})
         stock = t.locator("#stock")
         stock.press("End")
-        expect(t.locator("#outcome")).to_contain_text("4 extra")
+        expect(t.locator("#outcome")).to_contain_text("120 extra")
         stock.press("Home")
-        expect(t.locator("#outcome")).to_contain_text("needs 8")
+        expect(t.locator("#outcome")).to_contain_text("needs 80")
         for _ in range(8):
             stock.press("ArrowRight")
-        expect(t.locator("#outcome")).to_contain_text("Exactly 12")
+        expect(t.locator("#outcome")).to_contain_text("Exactly 200")
         shot(t, f"overview{width}")
         for page in ("guide", "privacy", "lab"):
             click(t, f'a[href="#{page}"]')
@@ -88,9 +88,12 @@ def review(chrome):
                 t.locator(".reading" if page != "lab" else "#compare")
             ).to_be_visible()
             assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for index, label in enumerate(["River Camp", "Warehouse", "Hill Camp"]):
+            click(t, f"#place{index}")
+            expect(t.locator("#siteInfo")).to_contain_text(label)
         for amount, expected in [
-            (12, "4 extra"),
-            (1, "7 short"),
+            (15, "70 extra"),
+            (1, "70 short"),
             (8, "Exactly enough"),
         ]:
             t.locator("#supplyRange").press("Home")
@@ -102,8 +105,17 @@ def review(chrome):
             expect(t.locator("#checkResult")).to_contain_text("added 0 records")
             click(t, "#alter")
             expect(t.locator("#checkResult")).to_contain_text("Rejected")
+            click(t, "#redirect")
+            expect(t.locator("#balance")).to_have_text("Hill Camp still needs 30")
+            expect(t.locator("#siteInfo")).to_contain_text("gap is 30")
+            expect(t.locator("#summary0")).to_have_text("200 offered")
+            click(t, "#again")
+            expect(t.locator("#checkResult")).to_contain_text("added 0 records")
             assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
         shot(t, f"challenge{width}")
+        click(t, "#tourMode")
+        click(t, "#testMode")
+        expect(t.locator("#proof")).to_be_hidden()
         click(t, "#tourMode")
         for step in range(1, 11):
             click(t, "#advance")
@@ -169,9 +181,9 @@ def run(chrome):
         expect(b.locator("#install")).to_be_visible()
         click(b, "#close")
     click(a, "#profileBtn")
-    a.locator("#name").fill("Gate A")
+    a.locator("#name").fill("River desk")
     click(a, "#profile button")
-    expect(a.locator("#profileBtn")).to_contain_text("Gate A")
+    expect(a.locator("#profileBtn")).to_contain_text("River desk")
     click(a, "#sync")
     a.locator("#seed").fill("short")
     click(a, "#on")
@@ -183,11 +195,11 @@ def run(chrome):
     a.keyboard.press("Escape")
     click(a, "#new")
     for k, v in {
-        "by": "Gate A",
-        "site": "West entrance",
-        "item": "Torches",
+        "by": "River desk",
+        "site": "River Camp",
+        "item": "Blankets",
         "qty": "12",
-        "note": "Pack spare batteries",
+        "note": "Pack in dry bags",
     }.items():
         a.locator("#" + k).fill(v)
     click(a, "#urgent")
@@ -259,8 +271,8 @@ def run(chrome):
         click(tab, "#update button")
         return qr(tab, name)
 
-    offer(b, "Runner", 4)
-    pledged = offer(c, "Depot", 12)
+    offer(b, "Local team", 4)
+    pledged = offer(c, "Warehouse", 12)
     give(b, pledged)
     click(b, "[data-act=show]")
     click(b, "#forward")
@@ -269,13 +281,28 @@ def run(chrome):
     expect(b.locator("#position")).to_contain_text("1 of 2")
     click(b, "#close")
     expect(b.locator(".warning")).to_contain_text("4 extra")
+    click(a, "#new")
+    a.locator("#site").fill("Hill Camp")
+    a.locator("#item").fill("Blankets")
+    a.locator("#qty").fill("30")
+    click(a, "#request button")
+    give(b, qr(a, "hill"))
+    expect(b.locator(".alternative")).to_contain_text("Hill Camp could use 4")
+    b.locator("#filter").select_option("extra")
+    expect(b.locator(".supply:visible")).to_have_count(1)
+    b.locator("#findCamp").fill("Hill")
+    expect(b.locator("#noCards")).to_be_visible()
+    b.locator("#filter").select_option("open")
+    expect(b.locator(".supply:visible")).to_have_count(1)
+    b.locator("#findCamp").fill("")
+    b.locator("#filter").select_option("all")
     shot(b, "conflict")
     click(b, "[data-act=withdraw]")
     click(b, "#update button")
     give(c, qr(b, "withdrawn"))
     expect(c.locator(".warning")).to_have_count(0)
     click(b, "[data-act=show]")
-    if "Depot" not in b.locator("#caption").inner_text():
+    if "Warehouse" not in b.locator("#caption").inner_text():
         click(b, "#forward")
     give(a, qr(b, "relayed"))
     click(a, "[data-act=received]")
@@ -288,7 +315,7 @@ def run(chrome):
     give(c, qr(b, "returned"))
     for t in tabs:
         t.reload()
-        expect(t.locator(".numbers")).to_contain_text("12 received")
+        expect(t.locator(".numbers").first).to_contain_text("12 received")
         assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
     shot(a, "receipt-desk")
     print(
@@ -307,14 +334,19 @@ def run(chrome):
             t.locator("#seed").fill(key)
         click(t, "#on")
         expect(t.locator("#conn")).to_contain_text("Synced", timeout=30000)
-    expect(a.locator(".loghead")).to_contain_text("5 records", timeout=20000)
+    expect(a.locator(".loghead")).to_contain_text("6 records", timeout=20000)
     click(c, "#new")
     c.locator("#item").fill("Bags")
     c.locator("#site").fill("West")
     click(c, "#request button")
     click(c, "#close")
-    expect(b.locator(".supply")).to_have_count(2, timeout=20000)
-    expect(a.locator(".supply")).to_have_count(2, timeout=20000)
+    expect(b.locator(".supply")).to_have_count(3, timeout=20000)
+    expect(a.locator(".supply")).to_have_count(3, timeout=20000)
+    a.locator("#filter").select_option("done")
+    expect(a.locator(".supply:visible")).to_have_count(1)
+    a.locator("#filter").select_option("waiting")
+    expect(a.locator("#noCards")).to_be_visible()
+    a.locator("#filter").select_option("all")
     a.bring_to_front()
     click(a, "#sync")
     click(a, "#copyKey")
@@ -327,7 +359,7 @@ def run(chrome):
     expect(a.locator("#setup")).to_be_visible()
     a.reload()
     expect(a.locator("#setup")).to_be_visible()
-    expect(b.locator(".supply")).to_have_count(2)
+    expect(b.locator(".supply")).to_have_count(3)
     assert frames and not errors, errors
     print(
         "PASS sync: encrypted reconnect, cross-device WebSocket propagation, no browser exceptions"

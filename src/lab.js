@@ -3,7 +3,7 @@ import { identity, sign, fold, packet, read } from "./relay.js";
 import { paint, decode } from "./qr.js";
 import { map, $, esc, icon } from "./ui.js";
 export async function lab() {
-  const labels = ["Gate 3", "Courier", "Depot"];
+  const labels = ["River Camp", "Local team", "Warehouse"];
   const devices = await Promise.all(labels.map(() => identity()));
   const logs = [new Map(), new Map(), new Map()];
   let active = true,
@@ -17,13 +17,13 @@ export async function lab() {
     receipt;
   const root = $("app");
   if (location.hash !== "#lab") return () => {};
-  root.innerHTML = `<div class="title labtitle"><h1>Relay lab</h1><div class="switch"><button id="testMode" aria-pressed="true">Try it yourself</button><button id="tourMode" aria-pressed="false">Guided demo</button></div></div>
+  root.innerHTML = `<div class="title labtitle"><h1>Flood drill</h1><div class="switch"><button id="testMode" aria-pressed="true">Try it yourself</button><button id="tourMode" aria-pressed="false">Guided demo</button></div></div>
  <div class="lab"><div>${map()}<div class="nodes">${labels.map((l, i) => `<div><small>${l}</small><b id="summary${i}"></b><p id="count${i}"></p></div>`).join("")}</div></div>
  <section class="panel labpanel" id="challenge"></section>
  <section class="panel labpanel" id="tour" hidden><div class="actions"><button id="reset" class="outline">Reset</button><button class="primary" id="play">${icon("play")} Run demo</button></div><small id="step"></small><h2 id="story"></h2><p id="explain"></p>
  <div class="raster"><canvas id="raster"></canvas><div><small>QR verification</small><p id="evidence">Ready to generate a signed request.</p></div></div>
  <button id="advance" class="dark wide">Next step →</button><ol id="history"></ol></section></div>
- <p class="hint">Three temporary browser identities. Every handoff renders and decodes a real QR image in memory. No cameras or network calls. Sample records never enter your field desk.</p>`;
+ <p class="hint">Fictional flood exercise. Each handoff encodes and reads a QR in memory. No live dispatch, route guidance or changes to your field desk.</p>`;
   const raster = $("raster");
   const send = async (from, to, items) => {
     if (items.some((f) => !logs[from].has(f.id)))
@@ -48,8 +48,8 @@ export async function lab() {
   };
   const steps = [
     [
-      "Power outage at Gate 3",
-      "The gate needs 12 torches. Its phone signs the request offline. No broadcast is required.",
+      "Floods cut phone service",
+      "River Camp needs 200 blankets. Its phone signs the request offline. No broadcast is required.",
       async () => {
         req = record(
           0,
@@ -57,11 +57,11 @@ export async function lab() {
             devices[0],
             labels[0],
             "need",
-            "Gate 3",
-            "Torches",
-            12,
+            "River Camp",
+            "Blankets",
+            200,
             1,
-            "For the exit route",
+            "For the shelter",
           ),
         );
         await paint(raster, packet([req]));
@@ -69,37 +69,37 @@ export async function lab() {
       },
     ],
     [
-      "The courier scans the request",
-      "The courier scans the gate screen. The browser checks the signature before storing the request.",
+      "The relief team scans the request",
+      "The relief team scans the camp phone. The browser checks the signature before storing the request.",
       () => send(0, 1, [req]),
     ],
     [
-      "The depot receives the request",
-      "The courier reaches the depot and shows its copy. Gate 3 and the depot never have to meet.",
+      "The warehouse receives the request",
+      "On a scheduled trip, the team shows its saved QR at the warehouse. No mobile service is needed.",
       () => send(1, 2, [req]),
     ],
     [
       "Scan it twice",
-      "A duplicate scan arrives. The content ID is unchanged. The depot still sees only one request.",
+      "A duplicate scan arrives. The content ID is unchanged. The warehouse still sees only one request.",
       () => send(1, 2, [req]),
     ],
     [
       "Two independent offers",
-      "The courier offers 4 torches while the depot promises 12. Each acts on its own offline copy.",
+      "The relief team offers 120 blankets while the warehouse promises 200. Each acts on its own offline copy.",
       async () => {
-        x = record(1, await sign(devices[1], labels[1], "offer", req.id, 4));
-        y = record(2, await sign(devices[2], labels[2], "offer", req.id, 12));
+        x = record(1, await sign(devices[1], labels[1], "offer", req.id, 120));
+        y = record(2, await sign(devices[2], labels[2], "offer", req.id, 200));
         $("evidence").textContent = "Two signed offers · separate logs";
       },
     ],
     [
-      "The courier finds four extra",
-      "The courier scans the depot offer. Both commitments survive the merge. The desk flags the extra four.",
+      "The relief team finds 120 extra",
+      "The relief team scans the warehouse offer. Both commitments survive the merge. The desk flags the extra 120.",
       () => send(2, 1, [req, y]),
     ],
     [
-      "The courier withdraws four",
-      "The courier withdraws its four. The depot verifies the withdrawal. Neither side can cancel the other’s pledge.",
+      "The relief team withdraws 120",
+      "The local team withdraws its offer of 120 blankets. The warehouse verifies the withdrawal. Neither side can cancel the other’s pledge.",
       async () => {
         const drop = record(
           1,
@@ -109,13 +109,13 @@ export async function lab() {
       },
     ],
     [
-      "The offer reaches Gate 3",
-      "The courier carries the depot pledge to Gate 3. Promised supplies are still separate from confirmed deliveries.",
+      "The offer reaches River Camp",
+      "The relief team carries the warehouse pledge to River Camp. Promised supplies are still separate from confirmed deliveries.",
       () => send(1, 0, [req, y]),
     ],
     [
-      "Gate 3 signs for delivery",
-      "In this scenario 12 torches arrive. Gate 3 signs the receipt and hands it to the courier.",
+      "River Camp signs for delivery",
+      "In this scenario 200 blankets arrive. River Camp signs the receipt and hands it to the relief team.",
       async () => {
         receipt = record(
           0,
@@ -126,7 +126,7 @@ export async function lab() {
     ],
     [
       "All three desks agree",
-      "All three desks now report 12 received. No server saw a request. Try it with real phones in Field desk.",
+      "All three desks now report 200 received. No server saw a request. Try it with real phones in Field desk.",
       () => send(1, 2, [req, y, receipt]),
     ],
   ];
@@ -134,7 +134,7 @@ export async function lab() {
     records.forEach((log, i) => {
       const [c] = fold([...log.values()]);
       $("summary" + i).textContent = !c
-        ? ["12 needed", "4 available", preview + " available"][i]
+        ? ["200 needed", "Not yet shared", preview + " planned"][i]
         : c.excess
           ? c.excess + " extra"
           : c.arrived
@@ -151,11 +151,11 @@ export async function lab() {
   function draw() {
     $("map").dataset.step = step;
     $("map").dataset.paused = "no";
-    renderDesks(logs, 12);
+    renderDesks(logs, 200);
     const [title, copy] = step
       ? steps[step - 1]
       : [
-          "From gate to depot",
+          "From camp to warehouse",
           "See a request travel across three isolated devices and a conflicting pledge get resolved. Run the demo or step through it.",
         ];
     $("step").textContent = "Step " + step + " of " + steps.length;
@@ -243,9 +243,55 @@ export async function lab() {
   const challenge = $("challenge"),
     tour = $("tour"),
     scene = $("map");
+  const sites = ["River Camp", "Warehouse", "Hill Camp"];
+  scene.insertAdjacentHTML(
+    "beforeend",
+    `<div class="places">${sites.map((name, i) => `<button class="place" id="place${i}" aria-label="Inspect ${name}" aria-controls="siteInfo" aria-pressed="false">+</button>`).join("")}</div>`,
+  );
+  scene.insertAdjacentHTML("afterend", '<p id="siteInfo" role="status"></p>');
+  const info = $("siteInfo");
+  let selected = -1,
+    details = [];
+  function inspect() {
+    info.textContent =
+      selected === -1
+        ? "Tap a + on the map to inspect a location."
+        : sites[selected] + " · " + details[selected];
+    scene
+      .querySelectorAll(".place")
+      .forEach((b, i) =>
+        b.setAttribute("aria-pressed", String(i === selected)),
+      );
+  }
+  scene.querySelectorAll(".place").forEach((b, i) => {
+    b.onclick = () => {
+      selected = selected === i ? -1 : i;
+      inspect();
+    };
+  });
   const refresh = drill(challenge, devices, (records, n, preview) => {
     if (!active || challenge.hidden) return;
     renderDesks(records, preview);
+    const gate = fold([...records[0].values()])[0];
+    const depot = fold([...records[2].values()]).find(
+      (c) => c.site === "River Camp",
+    );
+    details = [
+      gate
+        ? `${gate.pledged} blankets promised, ${gate.arrived} received. Only this camp can sign for delivery.`
+        : "Needs 200 blankets. No offers have reached the camp phone yet.",
+      n === 11
+        ? `All 150 allocated. ${preview} for Hill Camp and ${150 - preview} for River Camp.`
+        : `${depot?.pledged ?? preview} of 150 blankets earmarked for River Camp. The local team tracks its own supply.`,
+      n === 11
+        ? `${preview} promised out of 100. The remaining gap is ${100 - preview} blankets.`
+        : "Needs 100 blankets. No warehouse offer has reached this camp yet.",
+    ];
+    inspect();
+    if (n === 11) {
+      $("summary2").textContent = "150 allocated";
+      $("count2").textContent = preview + " to Hill Camp";
+    }
     scene.dataset.step = n;
     scene.dataset.paused = "no";
   });
@@ -253,6 +299,8 @@ export async function lab() {
     stop();
     challenge.hidden = guided;
     tour.hidden = !guided;
+    info.hidden = guided;
+    scene.querySelector(".places").hidden = guided;
     $("testMode").setAttribute("aria-pressed", String(!guided));
     $("tourMode").setAttribute("aria-pressed", String(guided));
     if (guided) reset();

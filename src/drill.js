@@ -1,21 +1,26 @@
-import { b64, unpack, sign, fold, packet, read } from "./relay.js";
+import { identity, b64, unpack, sign, fold, packet, read } from "./relay.js";
 import { paint, decode } from "./qr.js";
 
 export function drill(panel, devices, update) {
-  panel.innerHTML = `<h2>Can you cover Gate 3?</h2>
- <p>The gate needs 12 torches. The courier has four. Choose how many the depot offers before the two desks compare notes.</p>
- <label for="supplyRange">Depot offer <output id="amount" for="supplyRange"></output></label>
- <input type="range" id="supplyRange" min="1" max="12" value="12">
- <button class="primary wide" id="compare">Compare offers</button>
+  panel.innerHTML = `<h2>Split the blanket shipment</h2>
+ <p>Mobile service is down. River Camp needs 200 blankets and Hill Camp needs 100. You have 150 at the warehouse. Another team is working offline.</p>
+ <label for="supplyRange">For River Camp <output id="amount" for="supplyRange"></output></label>
+ <input type="range" id="supplyRange" min="10" step="10" max="150" value="150">
+ <div class="split"><span id="reserved"></span><span>150 in stock</span></div>
+ <button class="primary wide" id="compare">Exchange offline records</button>
  <div id="proof" hidden>
  <div class="result" role="status"><strong id="balance"></strong><p id="why"></p></div>
- <div class="actions"><button class="outline" id="again">Scan again</button><button class="outline" id="alter">Change signed quantity</button></div>
+ <button class="dark wide" id="redirect">Rebalance offers</button>
+ <div class="actions"><button class="outline" id="again">Scan again</button><button class="outline" id="alter">Test an edited QR</button></div>
  <p id="checkResult" role="status"></p></div>`;
   const get = (id) => panel.querySelector("#" + id),
     slider = get("supplyRange");
   const buttons = [...panel.querySelectorAll("button"), slider];
   const canvas = document.createElement("canvas");
-  let request, offer, logs, scans;
+  let request, offer, logs, scans, localOffer, riverShare, hillShare;
+  const hillKey = identity();
+  const river = () =>
+    fold([...logs[1].values()]).find((c) => c.id === request.id);
   const transmit = async (to, items) => {
     await paint(canvas, packet(items));
     const wire = decode(canvas);
@@ -26,10 +31,11 @@ export function drill(panel, devices, update) {
     return logs[to].size - before;
   };
   function refresh() {
-    get("amount").textContent =
-      slider.value + (slider.value === "1" ? " torch" : " torches");
+    get("amount").textContent = slider.value + " blankets";
+    get("reserved").textContent = 150 - slider.valueAsNumber + " held back";
+    get("redirect").hidden = false;
     get("proof").hidden = true;
-    get("compare").textContent = "Compare offers";
+    get("compare").textContent = "Exchange offline records";
     get("checkResult").textContent = "";
     update([new Map(), new Map(), new Map()], 0, slider.valueAsNumber);
   }
@@ -55,62 +61,111 @@ export function drill(panel, devices, update) {
     logs = devices.map(() => new Map());
     request = await sign(
       devices[0],
-      "Gate 3",
+      "River Camp",
       "need",
-      "Gate 3",
-      "Torches",
-      12,
+      "River Camp",
+      "Blankets",
+      200,
       1,
       "",
     );
     logs[0].set(request.id, request);
     await transmit(1, [request]);
     await transmit(2, [request]);
-    const courier = await sign(devices[1], "Courier", "offer", request.id, 4);
+    localOffer = await sign(devices[1], "Local team", "offer", request.id, 120);
     offer = await sign(
       devices[2],
-      "Depot",
+      "Warehouse",
       "offer",
       request.id,
       slider.valueAsNumber,
     );
-    logs[1].set(courier.id, courier);
+    logs[1].set(localOffer.id, localOffer);
     logs[2].set(offer.id, offer);
     await transmit(1, [request, offer]);
-    const [c] = fold([...logs[1].values()]);
+    const c = river();
     get("balance").textContent = c.excess
       ? c.excess + " extra"
       : c.open
         ? c.open + " short"
         : "Exactly enough";
     get("why").textContent =
+      "The local team offered 120. River Camp now has " +
       c.pledged +
-      " offered, " +
-      c.arrived +
-      " received. " +
-      (c.excess
-        ? "Reduce the depot offer by " + c.excess + " before dispatch."
-        : c.open
-          ? "Find " + c.open + " more before dispatch."
-          : "Only Gate 3 can confirm delivery.");
+      " promised and zero confirmed. Hill Camp is still waiting for 100.";
     get("proof").hidden = false;
-    get("compare").textContent = "Run again";
+    get("redirect").hidden = false;
+    riverShare = Math.min(150, c.qty - localOffer.qty);
+    hillShare = Math.min(100, 150 - riverShare);
+    get("redirect").textContent =
+      `Offer ${riverShare} to River and ${hillShare} to Hill`;
+    get("compare").textContent = "Restart with this split";
     get("checkResult").textContent =
-      "The courier scanned the depot offer. Try scanning it twice or changing the quantity after signing.";
+      "Scan the warehouse offer again or change its signed quantity to test verification.";
     update(logs, 6);
+  });
+  bind("redirect", async () => {
+    // Only a warehouse signature may replace its original offer.
+    const warehouse = devices[2];
+    const grant = async (kind, id, value) => {
+      const record = await sign(warehouse, "Warehouse", kind, id, value);
+      logs[2].set(record.id, record);
+      return record;
+    };
+    await transmit(2, [request, localOffer]);
+    if (offer.qty !== riverShare) {
+      const withdrawal = await grant("withdraw", request.id, offer.id);
+      await transmit(1, [request, offer, withdrawal]);
+      offer = await grant("offer", request.id, riverShare);
+      await transmit(1, [request, offer]);
+      scans = 1;
+    }
+    await transmit(0, [request, localOffer]);
+    await transmit(0, [request, offer]);
+    const hill = await sign(
+      await hillKey,
+      "Hill Camp",
+      "need",
+      "Hill Camp",
+      "Blankets",
+      100,
+      1,
+      "",
+    );
+    logs[3] = new Map([[hill.id, hill]]);
+    await transmit(2, [hill]);
+    const diverted = await grant("offer", hill.id, hillShare);
+    await transmit(3, [hill, diverted]);
+    const [other] = fold([...logs[3].values()]);
+    const current = river();
+    get("balance").textContent = "Hill Camp still needs " + other.open;
+    get("why").textContent =
+      "River Camp has " +
+      current.pledged +
+      " promised. Hill Camp has " +
+      other.pledged +
+      ". All 150 warehouse blankets are allocated. Neither camp has signed a receipt.";
+    get("checkResult").textContent =
+      "Both camps now have the signed offers. Repeat scans remain safe.";
+    get("redirect").hidden = true;
+    slider.value = String(riverShare);
+    get("amount").textContent = riverShare + " blankets";
+    get("reserved").textContent = hillShare + " for Hill Camp";
+    get("compare").textContent = "Start a new round";
+    update(logs.slice(0, 3), 11, other.pledged);
   });
   bind("again", async () => {
     const added = await transmit(1, [request, offer]);
-    const [c] = fold([...logs[1].values()]);
+    const c = river();
     get("checkResult").textContent =
       "Scan " +
       ++scans +
       " added " +
       added +
-      " records. The courier still sees " +
+      " records. The team still sees " +
       c.pledged +
       " offered.";
-    update(logs, 6);
+    update(logs.slice(0, 3), logs[3] ? 11 : 6, logs[3] ? hillShare : undefined);
   });
   bind("alter", async () => {
     const [body, sig] = offer.wire.split(".");
@@ -128,8 +183,8 @@ export function drill(panel, devices, update) {
         offer.qty +
         " to " +
         fields[7] +
-        " invalidated the depot signature. The courier still sees " +
-        fold([...logs[1].values()])[0].pledged +
+        " invalidated the warehouse signature. The team still sees " +
+        river().pledged +
         " offered.";
       return;
     }

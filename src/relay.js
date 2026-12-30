@@ -162,6 +162,36 @@ export function fold(facts) {
   return cards.sort((a, b) => b.urgent - a.urgent || b.at - a.at);
 }
 export const packet = (list) => "BR1:" + list.map((f) => f.wire).join("~");
+// Local suggestions only. Reserve each candidate shortage once, in desk priority order.
+export function matches(cards, pub) {
+  const norm = (value) => value.trim().toLowerCase().replace(/\s+/g, " ");
+  const available = new Map(cards.map((c) => [c.id, c.open]));
+  const result = new Map();
+  for (const source of cards) {
+    if (!source.excess) continue;
+    const own = source.offers
+      .filter((o) => o.pub === pub && o.state === "promised")
+      .reduce((total, o) => total + o.qty, 0);
+    let spare = Math.min(own, source.excess);
+    for (const dest of cards) {
+      if (!spare) break;
+      const needed = available.get(dest.id);
+      if (
+        !needed ||
+        dest.pub === pub ||
+        norm(dest.site) === norm(source.site) ||
+        norm(dest.item) !== norm(source.item)
+      )
+        continue;
+      const qty = Math.min(needed, spare);
+      if (!result.has(source.id)) result.set(source.id, []);
+      result.get(source.id).push({ site: dest.site, qty });
+      available.set(dest.id, needed - qty);
+      spare -= qty;
+    }
+  }
+  return result;
+}
 export async function read(s) {
   if (
     typeof s !== "string" ||

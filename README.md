@@ -1,10 +1,12 @@
 # BLACKOUT
 
-At a busy venue, Gate 3 needs twelve torches. A courier offers four while the depot independently offers twelve. How do the desks find the overlap when messages stop going through?
+During a communications outage, a relief camp needs 200 blankets. A local team has offered 120. Across the river, a warehouse still sees the original request. How can both teams compare offers before dispatch?
+
+BLACKOUT is an offline prototype for coordinating routine supplies on existing relief trips. It cannot send rescue alerts, establish safe routes or guarantee that goods arrive. Set it up before losing network access.
 
 [Open the field desk](https://blackout-relay.onrender.com/#desk) · [Run the simulation](https://blackout-relay.onrender.com/#lab) · [Privacy policy](https://blackout-relay.onrender.com/#privacy)
 
-![Gate 3 and the supply depot in the simulated venue](public/venue.webp)
+![River Camp, Hill Camp and the warehouse in a fictional flood drill](public/venue.webp)
 
 ## Try it with two phones
 
@@ -18,7 +20,9 @@ A third phone can carry codes between the other two. Use **Show QR** and pass ea
 
 ## What the demo exercises
 
-The lab creates three temporary signing identities. It generates and decodes QR images, verifies signatures and merges records using the same modules as the field desk. The scenario is scripted. The venue is illustrative and never tracks a volunteer.
+Choose a warehouse offer, exchange QR records and try a duplicate or an edited packet. The interactive exercise uses four temporary signing identities. The warehouse can withdraw an overlapping offer and split its 150 blankets between two camps. Select a location on the Blender map to inspect its current information. A separate guided demo walks through a three-device handoff and receipt.
+
+The fictional drill uses the field desk’s QR encoder, decoder, signature verification and record merging. No simulation data is saved to a real desk. The map does not track volunteers. On a real desk, suggestions match overlapping promises to open requests by normalized item label. Users must verify units, stock and current needs before withdrawing or replacing offers.
 
 - **Offline** — a service worker caches the build. IndexedDB stores the device key and signed records. P-256 signatures bind the record to a key. Labels can be imitated, so check the identifier in person.
 - **Merge** — duplicate content IDs count once. Only the supplier can withdraw its offer and only the requester can sign its receipt. A receipt takes precedence if conflicting records arrive out of order.
@@ -52,6 +56,6 @@ python tools/field_test.py
 
 The browser suite uses installed Chrome on Windows and Chromium on Linux. It exercises isolated browser storage, network loss, simulated camera input, actual QR exports, conflicting offers and encrypted reconnection. Physical lens, glare and autofocus performance require phone trials.
 
-The venue is an original Blender scene. Regenerate the included WebP with `uv run --no-project --python 3.11 --with bpy==4.5.3 python tools/venue.py`. Three.js animates the volunteer at runtime.
+The flood scene is an original Blender scene. Regenerate the included WebP with `uv run --no-project --python 3.11 --with bpy==4.5.3 python tools/venue.py`. Three.js animates the volunteer at runtime.
 
 Project by Advait Jha. [Build notes and tooling](BUILD.md).

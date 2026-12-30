@@ -1,4 +1,4 @@
-"""Build the offline venue with Blender 4.5. Run from the project root."""
+"""Build the flood relief exercise with Blender 4.5. Run from the project root."""
 
 import math
 import random
@@ -11,13 +11,13 @@ random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 12
+scene.cycles.samples = 36
 scene.cycles.use_denoising = True
 scene.render.resolution_x = 1500
 scene.render.resolution_y = 1000
 scene.render.resolution_percentage = 100
 scene.world = bpy.data.worlds.new("Sky")
-scene.world.color = (0.68, 0.76, 0.86)
+scene.world.color = (0.29, 0.36, 0.46)
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
 materials = {}
@@ -94,86 +94,170 @@ def crate(x, y, z):
     box(x + 0.19, y - 0.38, z + 0.5, 0.21, 0.02, 0.13, white)
 
 
-box(0, 0, -0.31, 45, 46, 0.55, "e6d6b9")
-# Paved diagonal lane
-angle = math.atan2(4, 12)
-box(0, -1, -0.025, 32, 2.95, 0.05, "bec2b5", angle)
+# Flood channel, raised banks and a footbridge
+box(0, 0, -0.48, 50, 55, 0.6, "488fa0")
+for i in range(210):
+    x = random.uniform(-12, 12)
+    y = random.uniform(-12, 12)
+    box(
+        x,
+        y,
+        -0.17,
+        random.uniform(0.14, 0.94),
+        0.038,
+        0.018,
+        random.choice(["85bfc4", "68a6b6", "347c8c"]),
+        b=0,
+    )
 for side in (-1, 1):
-    box(0, -1 + side * 1.46, 0.01, 32, 0.08, 0.025, white, angle)
-for y in (-8, 8):
-    box(0, y, -0.055, 40, 5, 0.15, grass)
-for x, y in [
-    (-10, -4),
-    (-9, 4),
-    (-7, 6),
-    (-4, 5),
-    (1, 7),
-    (10, 4),
-    (9, -4),
-    (6, -5),
-    (-3, -7),
-    (0, -8),
-    (3, -7),
-    (-8, -8),
-    (10, 9),
-    (-1, 8),
-]:
-    tree(x, y, random.uniform(2.1, 3.7))
-# Gate truss, striped awning and turnstiles
-for x in (-8, -4):
-    for y in (-1.15, 0.35):
-        box(x, y, 1.55, 0.23, 0.23, 3.1, steel)
-        box(x, y, 0.36, 0.48, 0.48, 0.72, ink)
-box(-6, -0.4, 3.2, 4.65, 2, 0.26, white)
-box(-6, -1.41, 2.94, 4.62, 0.23, 0.95, ink)
-sign(-6, -1.55, 2.94, "GATE 3", 0.72)
-for i in range(9):
-    box(-8 + i * 0.5, -0.4, 3.36, 0.49, 1.95, 0.09, orange if i % 2 == 0 else white)
-for x in (-7.5, -6.5, -5.5, -4.5):
-    box(x, -0.7, 0.47, 0.36, 1.3, 0.94, steel)
-    box(x, -0.7, 0.98, 0.4, 1.32, 0.1, orange)
-for i in range(5):
-    box(-9.9 + i * 1.3, 0.9, 0.55, 1.22, 0.14, 1.1, white)
-    box(-9.9 + i * 1.3, 0.9, 0.7, 1.22, 0.16, 0.24, orange)
-# Depot loading bay
-box(6, 4.3, 1.53, 5.6, 3.9, 3.06, "92a196")
-for i in range(16):
-    box(3.38 + i * 0.35, 4.3, 3.17, 0.32, 4.23, 0.23, steel)
-box(6, 2.17, 3.04, 5.9, 0.33, 0.84, orange)
-sign(6, 1.99, 3.04, "SUPPLIES", 0.63)
-box(5.53, 2.3, 1.2, 3.2, 0.14, 2.4, ink)
-for i in range(4):
-    box(5.53, 2.18, 2.33 - i * 0.15, 3.24, 0.14, 0.13, "82908b")
+    box(side * 10, 0, -0.28, 14, 15, 0.55, "afbd8b", b=0.23)
+    box(side * 10, 0, -0.41, 14.5, 15.5, 0.5, "937754", b=0.17)
+    for i in range(18):
+        x = side * random.uniform(2.75, 3.3)
+        y = random.uniform(-7, 7)
+        if abs(y + 1 - x / 3) > 1.4:
+            bpy.ops.mesh.primitive_ico_sphere_add(
+                subdivisions=1,
+                radius=random.uniform(0.13, 0.42),
+                location=(x, y, -0.07),
+            )
+            finish(bpy.context.object, "77826b")
+angle = math.atan2(4, 12)
+box(0, -1, 0.01, 19, 2.4, 0.05, "d9c59d", angle)
+for i in range(-12, 13):
+    x = i * 0.29
+    box(
+        x,
+        -1 + x / 3,
+        0.065,
+        0.293,
+        2.45,
+        0.085,
+        "a87950" if i % 2 else "b58860",
+        angle,
+        b=0.01,
+    )
+for side in (-1, 1):
+    for i in range(-4, 5):
+        x = i * 0.85
+        post(x, -1 + x / 3 + side * 1.25, 0.24, 0.07, 0.92, ink)
+    box(0, -1 + side * 1.25, 0.7, 7.5, 0.085, 0.085, "f7b944", angle)
+
+
+def tent(x, y, c):
+    box(x, y, 0.6, 3, 2.55, 1.2, c)
+    for side in (-1, 1):
+        roof = box(x + side * 0.8, y, 1.64, 1.94, 2.85, 0.105, c)
+        roof.rotation_euler.y = side * 0.52
+        box(x + side * 0.91, y - 1.29, 0.57, 0.58, 0.035, 0.5, steel)
+    box(x, y - 1.3, 0.52, 0.88, 0.055, 1.08, ink)
+    for offset in (-1.45, 1.45):
+        post(x + offset, y - 1.34, 0.63, 0.04, 1.34, steel)
+
+
+for x, y in [(-8.8, 4.4), (-5.4, 4.4), (-6.6, 1.1), (-8, -6.05)]:
+    tent(x, y, white)
+box(-6.6, -0.35, 1.65, 3.55, 0.15, 0.74, ink)
+sign(-6.6, -0.44, 1.65, "RIVER CAMP", 0.425)
+for x, y in [(5, -5), (8.4, -5)]:
+    tent(x, y, "e5b762")
+box(6.7, -6.47, 1.6, 3.5, 0.15, 0.74, ink)
+sign(6.7, -6.57, 1.6, "HILL CAMP", 0.46)
+box(6.7, 4.65, 1.34, 5.7, 3.22, 2.68, "8c9890")
+for i in range(17):
+    box(4 + i * 0.34, 4.65, 2.76, 0.32, 3.6, 0.18, steel)
+box(6.7, 2.85, 2.5, 5.8, 0.25, 0.85, orange)
+sign(6.7, 2.7, 2.5, "WAREHOUSE", 0.58)
+box(6.4, 3, 1, 3.5, 0.15, 2, ink)
 for x, y, z in [
-    (4.5, 1.9, 0),
-    (5.4, 1.9, 0),
-    (4.55, 1.9, 0.76),
-    (7.8, 1.4, 0),
-    (8.65, 1.4, 0),
-    (8.1, 1.4, 0.76),
-    (8.6, 0.5, 0),
+    (4.6, 2.55, 0),
+    (5.45, 2.55, 0),
+    (4.75, 2.55, 0.76),
+    (8.1, 2.6, 0),
+    (8.96, 2.6, 0),
+    (8.3, 2.6, 0.76),
+    (-4.4, 0.75, 0),
+    (-4.6, 1.62, 0),
+    (4, -3.3, 0),
 ]:
     crate(x, y, z)
-for x, y in [(-3, -4.5), (2, -3.4), (3, -3.4), (8, -1.45), (-1, 1.45), (0, 1.75)]:
-    box(x, y, 0.055, 0.46, 0.46, 0.11, ink)
-    bpy.ops.mesh.primitive_cone_add(
-        vertices=16, radius1=0.21, radius2=0.05, depth=0.58, location=(x, y, 0.4)
-    )
-    finish(bpy.context.object, orange)
-    post(x, y, 0.43, 0.139, 0.09, white)
-for x, y in [(-1.3, 4), (1, 4), (-6, -6), (5, -6)]:
-    for i in range(4):
-        box(x, y + i * 0.15, 0.5, 1.9, 0.13, 0.11, wood)
-    for off in (-0.7, 0.7):
-        box(x + off, y + 0.23, 0.24, 0.1, 0.59, 0.48, ink)
-for x, y in [(-2.9, 1), (2.4, 2.9), (8, -3), (-9.2, -2.6)]:
-    post(x, y, 1.32, 0.046, 2.64, ink)
-    post(x, y, 2.7, 0.24, 0.21, white)
-    post(x, y, 2.84, 0.3, 0.09, ink)
-bpy.ops.object.light_add(type="SUN", rotation=(0.45, -0.54, -0.3))
+for x, y in [
+    (-10, 0),
+    (-4, 6),
+    (4, 7),
+    (9.7, 1),
+    (10, -3),
+    (-10, -6),
+    (-4, -6),
+    (9, 7),
+    (-10, 7),
+]:
+    tree(x, y, random.uniform(2.1, 3.2))
+for x, y in [(-4, -3.6), (3.7, 1.65), (-9, 1.45)]:
+    post(x, y, 1.55, 0.045, 3.1, ink)
+    box(x + 0.6, y, 2.75, 1.2, 0.055, 0.64, orange)
+for x, y in [(-0.3, 5.3), (1.1, -6.2)]:
+    box(x, y, 0.06, 0.97, 2.22, 0.39, orange, b=0.19)
+    box(x, y, 0.26, 0.68, 1.87, 0.08, ink, b=0.04)
+    for d in (-0.54, 0.54):
+        box(x, y + d, 0.36, 0.9, 0.25, 0.08, wood)
+bpy.ops.object.light_add(type="SUN", rotation=(0.52, -0.82, -0.28))
 sun = bpy.context.object
-sun.data.energy = 3.6
-sun.data.angle = 0.14
+sun.data.energy = 3.1
+sun.data.color = (1, 0.78, 0.52)
+sun.data.angle = 0.19
+
+# Broad reflected sky and warm, soft foreground illumination.
+for xyz, power, size, tint in [
+    ((-6, -6, 12), 1050, 9, (1, 0.88, 0.73)),
+    ((4, 8, 6), 1700, 8, (0.59, 0.81, 1)),
+    ((10, -4, 8), 540, 9, (0.75, 0.86, 1)),
+]:
+    bpy.ops.object.light_add(type="AREA", location=xyz)
+    lamp = bpy.context.object
+    lamp.rotation_euler = (-Vector(xyz)).to_track_quat("-Z", "Y").to_euler()
+    lamp.data.energy = power
+    lamp.data.color = tint
+    lamp.data.shape = "DISK"
+    lamp.data.size = size
+
+for color, m in materials.items():
+    water = color == "488fa0"
+    metal = color in (ink, steel)
+    m.use_nodes = True
+    nodes = m.node_tree.nodes
+    link = m.node_tree.links.new
+    shader = nodes.get("Principled BSDF")
+    shader.inputs["Base Color"].default_value = m.diffuse_color
+    shader.inputs["Metallic"].default_value = 0.54 if metal else 0
+    coords = nodes.new("ShaderNodeTexCoord")
+    scaling = nodes.new("ShaderNodeVectorMath")
+    scaling.operation = "MULTIPLY"
+    scaling.inputs[1].default_value = (
+        (0.44, 1.85, 1) if water or color in ("a87950", "b58860", wood) else (1, 1, 1)
+    )
+    link(coords.outputs["Object"], scaling.inputs[0])
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 2.5 if water else 22 if color == white else 6
+    noise.inputs["Detail"].default_value = 4
+    link(scaling.outputs[0], noise.inputs["Vector"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.38 if water else 0.24
+    bump.inputs["Distance"].default_value = 0.095 if water else 0.025
+    link(noise.outputs["Fac"], bump.inputs["Height"])
+    link(bump.outputs["Normal"], shader.inputs["Normal"])
+    rough = nodes.new("ShaderNodeMapRange")
+    rough.inputs["To Min"].default_value = 0.08 if water else 0.35
+    rough.inputs["To Max"].default_value = 0.31 if water else 0.85
+    link(noise.outputs["Fac"], rough.inputs["Value"])
+    link(rough.outputs["Result"], shader.inputs["Roughness"])
+    ramp = nodes.new("ShaderNodeValToRGB")
+    for idx, gain in enumerate((0.36, 1.42) if water else (0.55, 1.23)):
+        ramp.color_ramp.elements[idx].color = tuple(
+            v * gain for v in m.diffuse_color[:3]
+        ) + (1,)
+    link(noise.outputs["Fac"], ramp.inputs[0])
+    link(ramp.outputs[0], shader.inputs["Base Color"])
 bpy.ops.object.camera_add(location=(0, -22, 18.6))
 cam = bpy.context.object
 cam.rotation_euler = (

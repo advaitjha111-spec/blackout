@@ -1,6 +1,6 @@
 import * as T from "three";
 
-// The camera matches the Blender orthographic view. Only the courier needs a
+// The camera matches the Blender orthographic view. Only the relief team needs a
 // live WebGL surface; the buildings and their shadows are baked into venue.webp.
 function volunteer(canvas) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
@@ -109,25 +109,26 @@ export function terrain(el) {
     step = -1,
     turn = 1.89,
     phase = 0;
-  const stops = [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1];
+  const stops = [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 2];
   const titles = [
-    "At Gate 3",
+    "At River Camp",
     "Request created",
     "Request scanned",
-    "Taking request to depot",
+    "Taking request to warehouse",
     "Duplicate ignored",
     "Two separate offers",
     "Comparing offers",
     "Withdrawal shared",
-    "Returning to Gate 3",
+    "Returning to River Camp",
     "Receipt signed",
-    "Taking receipt to depot",
+    "Taking receipt to warehouse",
+    "Sharing the Hill Camp offer",
   ];
   function playLabel() {
     button.textContent = paused ? "Play route" : "Pause";
     button.setAttribute(
       "aria-label",
-      paused ? "Play courier simulation" : "Pause courier simulation",
+      paused ? "Play relief simulation" : "Pause relief simulation",
     );
   }
   function request() {
@@ -154,7 +155,10 @@ export function terrain(el) {
       pos =
         from +
         (to - from) * smooth(reduced.matches ? 1 : Math.min(1, elapsed / 1750));
-      caption = pos === to ? ["Gate 3", "Supply depot"][to] : titles[step];
+      caption =
+        pos === to
+          ? ["River Camp", "Warehouse", "Hill Camp offer shared"][to]
+          : titles[step];
       if (stops[step] === stops[step - 1] || !step) caption = titles[step];
     } else {
       if (!paused) elapsed += dt;
@@ -171,18 +175,19 @@ export function terrain(el) {
           : u < 6700
             ? back
               ? "Returning with the offer"
-              : "Carrying the request"
+              : "Carrying the camp request"
             : back
-              ? "At Gate 3"
-              : "At the depot";
+              ? "At River Camp"
+              : "At the warehouse";
       turn = (back ? -1 : 1) * 1.89 * (2 * smooth(Math.min(1, u / 850)) - 1);
     }
     const delta = pos - old;
     if (lab && Math.abs(delta) > 0.000001) turn = delta > 0 ? 1.89 : -1.25;
     if (lab && !step) turn = 1.89;
+    if (pos > 1) turn = 0.15;
     phase += Math.abs(delta) * Math.PI * 16;
-    actor.style.left = 23 + 54 * pos + "%";
-    actor.style.top = 68 - 18 * pos + "%";
+    actor.style.left = (pos > 1 ? 77 + 3 * (pos - 1) : 23 + 54 * pos) + "%";
+    actor.style.top = (pos > 1 ? 50 + 14 * (pos - 1) : 68 - 18 * pos) + "%";
     if (label.textContent !== caption) label.textContent = caption;
     model?.pose(
       phase,

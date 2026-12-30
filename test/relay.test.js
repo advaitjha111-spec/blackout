@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   identity,
+  matches,
   sign,
   verify,
   fold,
@@ -55,4 +56,25 @@ test("malformed, altered and overlong packets are rejected", async () => {
   await assert.rejects(read("https://example.org"));
   await assert.rejects(sign(a, "B", "need", "site", "", 4, 0, ""));
   await assert.rejects(sign(a, "B", "offer", req.id, -2));
+});
+
+test("matching caps suggestions at unfulfilled need and my unreceived offer", async () => {
+  const hill = await sign(
+    a,
+    "Desk A",
+    "need",
+    "Hill Camp",
+    "torches",
+    1,
+    1,
+    "",
+  );
+  const other = await sign(a, "Desk A", "need", "School", "Water", 9, 0, "");
+  const list = [req, x, y, hill, other];
+  assert.deepEqual(matches(fold(list), b.pub).get(req.id), [
+    { site: "Hill Camp", qty: 1 },
+  ]);
+  assert.equal(matches(fold([...list, receipt]), b.pub).size, 0);
+  assert.equal(matches(fold([...list, drop]), b.pub).size, 0);
+  assert.equal(matches(fold(list), a.pub).size, 0);
 });

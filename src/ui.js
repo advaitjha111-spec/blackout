@@ -36,10 +36,10 @@ export function fail(s) {
 export const close = () => $("modal").close();
 export const finger = (f) => f.pub.slice(-7);
 export function map() {
-  return `<figure class="terrain" id="map" aria-label="Simulation of a volunteer carrying a QR code between Gate 3 and the supply depot">
- <img class="venue" src="./venue.webp" alt="Event entrance and supply depot connected by a pedestrian lane">
- <svg class="road" viewBox="0 0 600 400" aria-hidden="true"><path d="M138 272 L462 200" stroke="#4b5147" stroke-width="2.6" stroke-dasharray="6 7"/><g fill="#ff561a" stroke="white" stroke-width="3"><circle cx="138" cy="272" r="7"/><circle cx="462" cy="200" r="7"/></g></svg>
+  return `<figure class="terrain" id="map" aria-label="Flood relief simulation">
+ <img class="venue" src="./venue.webp" alt="Fictional flood scene with two camps, a raised bridge and a relief warehouse">
+ <svg class="road" viewBox="0 0 600 400" aria-hidden="true"><path d="M138 272 L462 200" stroke="#4b5147" stroke-width="2.6" stroke-dasharray="6 7"/><g fill="#ff561a" stroke="white" stroke-width="3"><circle cx="138" cy="272" r="7"/><circle cx="462" cy="200" r="7"/></g><path class="diversion" d="M462 200 L480 256" stroke="#ff5312" stroke-width="5" stroke-dasharray="6 4"/></svg>
  <div class="walker"><canvas aria-hidden="true"></canvas></div>
- <figcaption><span class="trip">Gate 3</span><button class="motion" type="button">Pause</button></figcaption>
+ <figcaption><span class="trip">River Camp</span><button class="motion" type="button">Pause</button></figcaption>
  </figure>`;
 }
