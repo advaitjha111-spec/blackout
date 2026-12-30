@@ -1,3 +1,4 @@
+import { guide, privacy } from "./help.js";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/space-grotesk/index.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
@@ -54,53 +55,58 @@ $("ready").onclick = async () => {
   );
   await paint($("install"), location.origin + location.pathname + "#desk");
 };
-$("guide").onclick = () =>
-  show(
-    "Run a relay",
-    `<ol class="guide">
-<li><b>Load before the outage.</b> Open this app on each phone. Tap the status in the header for a setup QR. You can also use Relay lab on one screen.</li>
-<li><b>Request.</b> At Gate 3, open Field desk. Request 12 torches and show the QR.</li>
-<li><b>Carry.</b> A volunteer scans the QR, checks the desk fingerprint, saves the signed record and walks to the depot. Show the saved QR there.</li>
-<li><b>Promise.</b> The depot scans it and offers a quantity. Carry the updated QR back. Scan every numbered frame if there are multiple offers.</li>
-<li><b>Confirm.</b> Once supplies arrive, only the requesting device can confirm receipt. Show the new QR to return proof.</li>
-</ol><a class="dark" href="#lab" id="tryLab">Try the relay lab →</a>`,
-  );
-$("privacy").onclick = () =>
-  show(
-    "Privacy & limits",
-    `<p>This prototype coordinates supplies between volunteers. It cannot contact emergency services, locate people or guarantee delivery. Use an independent backup for important operations.</p><p>QR packets are readable by anyone who sees them. Use public pickup points and desk labels. Do not include people’s names, medical details or private locations.</p><p>Each browser keeps a signing key and signed records in IndexedDB. A signature ties an action to a device. Check its short fingerprint in person before trusting the desk label. Different browsers have different identities.</p><p>Shared sync is optional. Anyone with the channel key can read its encrypted records and contribute. Sync copies the entire desk into that channel. Server caches expire in 24 hours or at restart. Local copies remain until cleared. Previously shared copies cannot be recalled.</p>`,
-  );
 $("close").onclick = close;
 $("modal").onclose = () => {
+  if ($("modal").open) return;
   camera?.();
   camera = null;
   $("inside").replaceChildren();
 };
-$("modal").addEventListener("click", (e) => {
-  if (e.target.closest("#tryLab")) close();
-});
-async function home() {
+function home() {
   app.innerHTML = `<div class="hero">
- <section class="intro"><small class="tag"><i></i> OFFLINE SUPPLY RELAY</small>
+ <section class="intro">
  <h1>No signal.<br>Pass it <em>on.</em></h1>
- <p>Move supply requests between phones with a QR code. A volunteer carries the message, even when the network is down.</p>
- <div class="actions"><a href="#desk" class="primary">Open field desk ${icon("arrow")}</a><a href="#lab" class="outline">${icon("play")} Try a relay</a></div>
+ <p>Ask for supplies, see who can bring them and confirm what arrived. Volunteers pass updates between phones by scanning QR codes, even without a network.</p>
+ <div class="actions"><a href="#desk" class="primary">Open field desk ${icon("arrow")}</a><a href="#lab" class="outline">${icon("play")} Try on one screen</a></div>
  </section>${map()}</div>
- <div class="how"><div class="bar"><h2>How it travels</h2><small>NO SIM · NO WI-FI · NO ACCOUNT</small></div>
- <div class="flow">${[
-   ["paper", "Request", "A desk signs a supply request on its own device."],
-   ["qr", "Carry", "A volunteer scans the code and passes it on in person."],
-   [
-     "check",
-     "Confirm",
-     "The requester signs for delivery. Repeat scans count once.",
-   ],
- ]
-   .map(
-     ([i, t, c], k) =>
-       `<section><div class="badge">${icon(i)}</div><div><h3>${t}</h3><p>${c}</p></div><small>0${k + 1}</small></section>`,
-   )
-   .join("")}</div></div>`;
+ <section class="drill">
+ <div><h2>Why use it?</h2>
+ <p>Gate 3 needs 12 torches. A courier offers four. The depot gets the same request before it hears about the courier. How many should it send?</p>
+ <p>Try changing the depot’s offer. When the two phones exchange codes, the desk checks for a shortage or an overlap. Only Gate 3 can mark supplies as received.</p></div>
+ <div class="practice">
+ <label for="stock">Depot offer <output id="quantity" for="stock"></output></label>
+ <input type="range" id="stock" min="0" max="12" value="12">
+ <div class="distribution" aria-hidden="true"></div>
+ <div class="legend"><span>Courier</span><span>Depot</span></div>
+ <p id="outcome" role="status"></p></div></section>
+ <section class="walk"><h2>How to use it</h2>
+ <p>Load the app on each phone while online. Wait for <b>Offline ready</b> before disconnecting.</p>
+ <ol><li><b>Request supplies</b>Enter what you need and where to bring it. Show the QR to a volunteer.</li>
+ <li><b>Carry the update</b>Scan and save the request. Show it at the depot and bring the offer back.</li>
+ <li><b>Confirm arrival</b>Scan the offer. Mark it received only when the supplies arrive.</li></ol>
+ <div class="actions"><a class="dark" href="#guide">Two-phone instructions ${icon("arrow")}</a><a class="outline" href="#privacy">Privacy policy</a></div></section>`;
+  const stock = $("stock");
+  const example = { kind: "need", id: "gate", qty: 12 };
+  stock.oninput = () => {
+    const qty = stock.valueAsNumber;
+    const [c] = fold([
+      example,
+      { kind: "offer", root: "gate", id: "courier", qty: 4 },
+      ...(qty ? [{ kind: "offer", root: "gate", id: "depot", qty }] : []),
+    ]);
+    $("quantity").textContent = qty + (qty === 1 ? " torch" : " torches");
+    app.querySelector(".distribution").innerHTML = Array.from(
+      { length: 16 },
+      (_, i) =>
+        `<i class="${i < 4 ? "runner" : i < c.pledged ? "supply" : ""}"></i>`,
+    ).join("");
+    $("outcome").textContent = c.excess
+      ? `${c.pledged} offered. That’s ${c.excess} extra.`
+      : c.open
+        ? `${c.pledged} offered. Gate 3 still needs ${c.open}.`
+        : "Exactly 12 offered. Check delivery before closing the request.";
+  };
+  stock.oninput();
 }
 function setAlias() {
   show(
@@ -196,15 +202,16 @@ function display(rid, focus) {
     "Pass this QR",
     `<p><b>${c.qty} × ${esc(c.item)}</b> · ${esc(c.site)}</p>
  <canvas id="packet"></canvas>
- <div id="pages" class="bar"><button id="back">←</button><small id="position"></small><button id="forward">→</button></div>
+ <div id="pages" class="bar"><button id="back" aria-label="Previous QR">←</button><small id="position" aria-live="polite"></small><button id="forward" aria-label="Next QR">→</button></div>
  <p id="caption"></p><p>Use <b>Field desk → Scan</b> on the next phone. Keep the entire white border visible.</p>
  <div class="actions"><button id="copy" class="outline">Copy packet</button><button id="download" class="dark">Save QR ↓</button></div>`,
   );
   function draw() {
+    $("copy").textContent = "Copy packet";
     $("pages").hidden = list.length === 1;
     $("back").disabled = i === 0;
     $("forward").disabled = i === list.length - 1;
-    $("position").textContent = "Scan each · " + (i + 1) + " / " + list.length;
+    $("position").textContent = "Scan each · " + (i + 1) + " of " + list.length;
     const o = c.offers[i];
     $("caption").textContent = o
       ? o.desk + " · " + o.qty + " " + o.state
@@ -249,18 +256,7 @@ async function receive(payload) {
   camera?.();
   try {
     const list = await read(payload.trim());
-    const [first, ...rest] = list;
-    if (
-      first.kind !== "need" ||
-      rest.some((f) => f.root !== first.id) ||
-      (rest.length &&
-        (rest[0].kind !== "offer" ||
-          (rest[1] &&
-            (rest[1].offer !== rest[0].id ||
-              rest[1].pub !==
-                (rest[1].kind === "received" ? first.pub : rest[0].pub)))))
-    )
-      throw Error("Inconsistent record chain");
+    const [first] = list;
     const diff = list.filter((f) => !events.some((e) => e.id === f.id));
     show(
       diff.length ? "Review handoff" : "Already on this desk",
@@ -289,25 +285,49 @@ function scanner() {
   show(
     "Scan a handoff",
     `<video id="camera" muted playsinline></video>
- <p id="help">Centre a BLACKOUT QR in the camera. Frames stay on your phone.</p>
+ <p id="help">Fit the whole QR in the frame, including its white border. Camera images stay on this phone.</p>
  <button id="cam" class="dark wide">${icon("scan")} Start camera</button>
  <button id="photo" class="outline wide">Read QR image</button><input id="image" type="file" accept="image/*" hidden>
  <details><summary>Paste packet text</summary><textarea id="raw" rows="3" placeholder="BR1:…" maxlength="2600"></textarea><button id="decode" class="dark">Verify packet</button></details>`,
   );
   $("cam").onclick = async () => {
-    $("cam").disabled = true;
+    const start = $("cam");
+    start.disabled = true;
+    start.textContent = "Starting camera…";
     try {
       camera?.();
-      camera = await scan(receive, fail);
+      const video = $("camera");
+      const restore = () => {
+        start.textContent = "Start camera";
+        start.disabled = false;
+      };
+      camera = await scan(
+        (data) => {
+          restore();
+          receive(data);
+        },
+        (message) => {
+          restore();
+          fail(message);
+        },
+      );
+      if (video.isConnected && video.srcObject?.active) {
+        start.textContent = "Scanning…";
+      }
     } catch {
       fail("Allow camera access on HTTPS, or use a saved QR photo.");
     } finally {
-      if ($("cam")) $("cam").disabled = false;
+      if (!$("camera")?.srcObject?.active) {
+        start.disabled = false;
+        start.textContent = "Start camera";
+      }
     }
   };
   $("photo").onclick = () => $("image").click();
   $("image").onchange = async (e) => {
     camera?.();
+    $("cam").disabled = false;
+    $("cam").textContent = "Start camera";
     try {
       const file = e.target.files[0];
       if (!file || file.size > 15000000) throw Error();
@@ -323,7 +343,11 @@ function scanner() {
     }
     e.target.value = "";
   };
-  $("decode").onclick = () => receive($("raw").value);
+  $("decode").onclick = () => {
+    $("cam").disabled = false;
+    $("cam").textContent = "Start camera";
+    receive($("raw").value);
+  };
 }
 function action(c, kind, offer) {
   const giving = kind === "offer";
@@ -421,6 +445,17 @@ function syncSetup() {
 function card(c) {
   const mine = c.pub === id.pub;
   const delivered = c.arrived >= c.qty;
+  const next = delivered
+    ? "Pass the receipt back to the other desks."
+    : mine
+      ? c.pledged
+        ? "Tap Received only after the supplies arrive."
+        : "Show this QR to a volunteer. Scan their reply here."
+      : c.offers.some((o) => o.pub === id.pub && o.state === "promised")
+        ? "Show your offer to the requester or a courier."
+        : c.pledged
+          ? "Take the updated QR back to the requesting desk."
+          : "Show the QR at the depot or offer supplies yourself.";
   return `<article class="panel supply" data-id="${c.id}">
  <div class="bar"><small class="${c.urgent && !delivered ? "warn" : ""}">${delivered ? "DELIVERED" : c.urgent ? "HIGH PRIORITY" : "REQUEST"} · ${c.id.slice(0, 6)}</small><small>${new Date(c.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</small></div>
  <h2>${c.qty} × ${esc(c.item)}</h2><h3>${esc(c.site)}</h3>${owner(c)}<p>${esc(c.note)}</p>
@@ -428,6 +463,7 @@ function card(c) {
  <div class="numbers"><span>${c.open} open</span><span>${c.pledged} promised</span><span>${c.arrived} received</span></div>
  ${c.excess ? `<p class="warning">${c.excess} extra. Check with suppliers before dispatch. Only a supplier can withdraw its own offer.</p>` : ""}
  ${c.offers.map((o) => `<div class="entry"><div><b>${o.qty} ${o.state}</b>${owner(o)}</div>${o.state === "promised" ? (mine ? `<button class="outline" data-act="received" data-offer="${o.id}">Received</button>` : o.pub === id.pub ? `<button class="outline" data-act="withdraw" data-offer="${o.id}">Withdraw</button>` : "") : ""}</div>`).join("")}
+ ${c.excess ? "" : `<p class="nextAction">${next}</p>`}
  <div class="actions"><button class="dark" data-act="show">${icon("qr")} Show QR</button>
  ${!mine && c.open ? '<button class="outline" data-act="offer">Offer supplies</button>' : ""}</div></article>`;
 }
@@ -438,7 +474,7 @@ function desk() {
   }
   const cards = fold(events);
   app.innerHTML = `<div class="title"><div><button id="profileBtn" class="tag">${esc(alias)} · ${finger(id)} ✎</button><h1>Field desk<span>.</span></h1></div><div class="actions"><button class="outline" id="scan">${icon("scan")} Scan</button><button class="primary" id="new">${icon("add")} New request</button></div></div>
- <div class="bar loghead"><small>${cards.length} REQUESTS &nbsp; / &nbsp; ${events.length} RECORDS</small><button id="sync">${icon("sync")}<span id="conn">${esc(connection)}</span> · Sync</button></div>
+ <div class="bar loghead"><small>${cards.length} ${cards.length === 1 ? "request" : "requests"} · ${events.length} records</small><button id="sync">${icon("sync")}<span id="conn">${esc(connection)}</span> · Sync</button></div>
  <section class="cards">${cards.map(card).join("")}</section>
  ${cards.length ? "" : `<div class="empty panel"><div class="badge">${icon("box")}</div><h2>Your desk is empty.</h2><p>Request supplies here, or scan another desk’s QR to carry their request. Everything saves on this device.</p><button class="outline" id="setup">Set up another phone ${icon("phone")}</button></div>`}
  <p class="hint">QR codes are public. Use desk aliases and public pickup points. Device signatures cannot verify someone’s real identity.</p>`;
@@ -471,6 +507,13 @@ async function navigate() {
     .forEach((a) =>
       a.setAttribute("aria-current", a.hash === "#" + route ? "page" : "false"),
     );
+  const titles = {
+    guide: "How to use",
+    privacy: "Privacy policy",
+    desk: "Field desk",
+    lab: "Relay lab",
+  };
+  document.title = (titles[route] || "Offline supply relay") + " | BLACKOUT";
   window.scrollTo(0, 0);
   if (route === "desk") {
     try {
@@ -485,6 +528,10 @@ async function navigate() {
       app.innerHTML =
         "<h2>Local storage unavailable</h2><p>Use a modern browser on HTTPS with site data enabled.</p>";
     }
+    return;
+  }
+  if (route === "guide" || route === "privacy") {
+    app.innerHTML = route === "guide" ? guide : privacy;
     return;
   }
   if (route === "lab") endLab = await lab();

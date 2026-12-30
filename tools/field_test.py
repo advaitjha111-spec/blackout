@@ -19,6 +19,9 @@ def shot(t, name):
 
 
 def qr(t, name):
+    assert t.locator("#packet").evaluate(
+        "c => c.clientWidth <= innerWidth && c.closest('dialog').scrollWidth <= innerWidth"
+    )
     path = out / (name + ".png")
     with t.expect_download() as downloading:
         click(t, "#download")
@@ -29,12 +32,95 @@ def qr(t, name):
 
 def give(t, path):
     click(t, "#scan")
-    t.locator("#image").set_input_files(path)
+    with t.expect_file_chooser() as picker:
+        click(t, "#photo")
+    picker.value.set_files(path)
     t.locator("#accept").wait_for(timeout=6000)
     title = t.locator("#dialogTitle").inner_text()
     click(t, "#accept")
     expect(t.locator("#modal")).not_to_be_visible()
     return title
+
+
+def review(chrome):
+    t = chrome.new_page()
+    errors = []
+    t.on("pageerror", lambda e: errors.append(str(e)))
+    t.goto(BASE + "/#home")
+    expect(t.locator(".motion")).to_have_attribute(
+        "aria-label", "Pause courier simulation"
+    )
+    assert t.locator(".venue").evaluate(
+        "async img=>{await img.decode();return img.naturalWidth>0}"
+    )
+    click(t, ".motion")
+    expect(t.locator(".motion")).to_have_text("Play route")
+    click(t, ".motion")
+    expect(t.locator(".motion")).to_have_text("Pause")
+    expect(t.locator(".trip")).to_have_text("Carrying the request", timeout=15000)
+    click(t, ".intro .primary")
+    expect(t.locator("#new")).to_be_visible()
+    click(t, ".brand")
+    click(t, ".intro .outline")
+    click(t, "#play")
+    expect(t.locator("#step")).to_have_text("Step 1 of 10")
+    click(t, "#play")
+    expect(t.locator("#play")).to_have_text("Resume")
+    click(t, "#play")
+    expect(t.locator("#step")).to_have_text("Step 2 of 10", timeout=9000)
+    click(t, "#reset")
+    click(t, 'nav a[href="#home"]')
+    for width in (390, 1366):
+        t.set_viewport_size({"width": width, "height": 844})
+        stock = t.locator("#stock")
+        stock.press("End")
+        expect(t.locator("#outcome")).to_contain_text("4 extra")
+        stock.press("Home")
+        expect(t.locator("#outcome")).to_contain_text("needs 8")
+        for _ in range(8):
+            stock.press("ArrowRight")
+        expect(t.locator("#outcome")).to_contain_text("Exactly 12")
+        shot(t, f"overview{width}")
+        for page in ("guide", "privacy", "lab"):
+            click(t, f'a[href="#{page}"]')
+            expect(
+                t.locator(".reading" if page != "lab" else "#advance")
+            ).to_be_visible()
+            assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        for step in range(1, 11):
+            click(t, "#advance")
+            expect(t.locator("#step")).to_have_text(f"Step {step} of 10")
+            assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert t.locator("#raster").evaluate("c => c.clientWidth <= 105")
+            if step == 6:
+                shot(t, f"lab{width}")
+        if width == 390:
+            click(t, "#play")
+            expect(t.locator("#step")).to_have_text("Step 1 of 10")
+        else:
+            click(t, "#advance")
+            expect(t.locator("#new")).to_be_visible()
+            click(t, 'nav a[href="#lab"]')
+        click(t, "#reset")
+        expect(t.locator("#step")).to_have_text("Step 0 of 10")
+        click(t, 'nav a[href="#home"]')
+    click(t, '.walk a[href="#guide"]')
+    click(t, '.reading a[href="#desk"]')
+    expect(t.locator("#new")).to_be_visible()
+    click(t, 'footer a[href="#privacy"]')
+    click(t, '.reading a[href="#home"]')
+    click(t, '.walk a[href="#privacy"]')
+    click(t, '.reading a[href="#desk"]')
+    click(t, 'footer a[href="#guide"]')
+    click(t, '.reading a[href="#privacy"]')
+    click(t, 'nav a[href="#guide"]')
+    click(t, '.reading a[href="#lab"]')
+    expect(t.locator("#play")).to_be_visible()
+    assert not errors, errors
+    t.close()
+    print(
+        "PASS guide, privacy, stock controls, all ten steps at both widths", flush=True
+    )
 
 
 def run(chrome):
@@ -59,6 +145,23 @@ def run(chrome):
         assert not t.evaluate("navigator.onLine")
         tabs.append(t)
     a, b, c = tabs
+    for selector in ("#ready", "#setup"):
+        click(b, selector)
+        expect(b.locator("#install")).to_be_visible()
+        click(b, "#close")
+    click(a, "#profileBtn")
+    a.locator("#name").fill("Gate A")
+    click(a, "#profile button")
+    expect(a.locator("#profileBtn")).to_contain_text("Gate A")
+    click(a, "#sync")
+    a.locator("#seed").fill("short")
+    click(a, "#on")
+    expect(a.locator("#error")).to_contain_text("complete channel key")
+    click(a, "#close")
+    click(a, "#new")
+    click(a, "#request button")
+    assert not a.locator("#request").evaluate("f=>f.checkValidity()")
+    a.keyboard.press("Escape")
     click(a, "#new")
     for k, v in {
         "by": "Gate A",
@@ -71,9 +174,58 @@ def run(chrome):
     click(a, "#urgent")
     click(a, "#request button")
     shot(a, "request")
+    a.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    a.bring_to_front()
+    click(a, "#copy")
+    expect(a.locator("#copy")).to_have_text("Copied")
+    packet = a.evaluate("navigator.clipboard.readText()")
+    assert packet.startswith("BR1:")
+    image = a.locator("#packet").evaluate("el=>el.toDataURL()")
     first = qr(a, "first")
+    click(a, "#scan")
+    click(a, "summary")
+    a.locator("#raw").fill("invalid")
+    click(a, "#decode")
+    expect(a.locator("#error")).to_contain_text("Invalid")
+    a.locator("#raw").fill(packet)
+    click(a, "#decode")
+    expect(a.locator("#dialogTitle")).to_have_text("Already on this desk")
+    click(a, "#accept")
+    click(b, "#scan")
+    b.evaluate(
+        "()=>{navigator.mediaDevices.getUserMedia=async()=>{throw Error('denied')}}"
+    )
+    click(b, "#cam")
+    expect(b.locator("#error")).to_contain_text("Allow camera")
+    click(b, "#close")
     assert give(b, first) == "Review handoff"
     assert give(b, first) == "Already on this desk"
+    click(b, "#scan")
+    b.evaluate(
+        """async url=>{
+      const img=new Image();img.src=url;await img.decode();
+      const feed=document.createElement('canvas');feed.width=1280;feed.height=720;
+      const ctx=feed.getContext('2d');
+      navigator.mediaDevices.getUserMedia=async()=>{
+        const stream=feed.captureStream(12);
+        window.track=stream.getVideoTracks()[0];
+        ctx.fillStyle='#ddd';ctx.fillRect(0,0,1280,720);
+        ctx.drawImage(img,320,40,640,640);
+        return stream;
+      }
+    }""",
+        image,
+    )
+    click(b, "#cam")
+    expect(b.locator("#dialogTitle")).to_have_text(
+        "Already on this desk", timeout=10000
+    )
+    assert b.evaluate("window.track.readyState==='ended'")
+    click(b, "#accept")
+    print(
+        "PASS setup, validation, copy, paste, camera denial and simulated camera",
+        flush=True,
+    )
     b.reload()
     expect(b.locator(".supply")).to_have_count(1)
     shot(b, "courier")
@@ -91,6 +243,12 @@ def run(chrome):
     offer(b, "Runner", 4)
     pledged = offer(c, "Depot", 12)
     give(b, pledged)
+    click(b, "[data-act=show]")
+    click(b, "#forward")
+    expect(b.locator("#position")).to_contain_text("2 of 2")
+    click(b, "#back")
+    expect(b.locator("#position")).to_contain_text("1 of 2")
+    click(b, "#close")
     expect(b.locator(".warning")).to_contain_text("4 extra")
     shot(b, "conflict")
     click(b, "[data-act=withdraw]")
@@ -130,7 +288,7 @@ def run(chrome):
             t.locator("#seed").fill(key)
         click(t, "#on")
         expect(t.locator("#conn")).to_contain_text("Synced", timeout=30000)
-    expect(a.locator(".loghead")).to_contain_text("5 RECORDS", timeout=20000)
+    expect(a.locator(".loghead")).to_contain_text("5 records", timeout=20000)
     click(c, "#new")
     c.locator("#item").fill("Bags")
     c.locator("#site").fill("West")
@@ -138,7 +296,20 @@ def run(chrome):
     click(c, "#close")
     expect(b.locator(".supply")).to_have_count(2, timeout=20000)
     expect(a.locator(".supply")).to_have_count(2, timeout=20000)
-    assert frames and not errors, (frames, errors)
+    a.bring_to_front()
+    click(a, "#sync")
+    click(a, "#copyKey")
+    assert a.evaluate("navigator.clipboard.readText()") == key
+    click(a, "#off")
+    expect(a.locator("#conn")).to_have_text("Local only")
+    click(a, "#profileBtn")
+    click(a, "#wipe")
+    click(a, "#erase")
+    expect(a.locator("#setup")).to_be_visible()
+    a.reload()
+    expect(a.locator("#setup")).to_be_visible()
+    expect(b.locator(".supply")).to_have_count(2)
+    assert frames and not errors, errors
     print(
         "PASS sync: encrypted reconnect, cross-device WebSocket propagation, no browser exceptions"
     )
@@ -152,6 +323,7 @@ if __name__ == "__main__":
             channel="chrome" if sys.platform == "win32" else None
         )
         try:
+            review(browser)
             run(browser)
         finally:
             browser.close()

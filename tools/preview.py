@@ -23,7 +23,7 @@ with sync_playwright() as p:
     tab.locator("#advance").wait_for(timeout=4500)
     for i in range(1, 11):
         tab.locator("#advance").click()
-        tab.get_by_text(f"STEP {i} / 10", exact=True).wait_for(timeout=4000)
+        tab.get_by_text(f"Step {i} of 10", exact=True).wait_for(timeout=4000)
         if i == 6:
             tab.screenshot(path="artifacts/lab.png")
     print(tab.locator(".nodes").inner_text())

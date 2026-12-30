@@ -36,17 +36,10 @@ export function fail(s) {
 export const close = () => $("modal").close();
 export const finger = (f) => f.pub.slice(-7);
 export function map() {
-  return `<div class="terrain" id="map" aria-label="Illustrative relay route from gate via courier to depot">
- <canvas aria-hidden="true"></canvas>
- <div class="mapGrid"></div>
- <svg class="route" viewBox="0 0 600 440" preserveAspectRatio="none" fill="none">
- <path id="leg1" d="M100 297 Q120 108 300 182"/><path id="leg2" d="M300 182 Q480 252 506 102"/>
- <circle r="6" fill="#ff5018"><animateMotion dur="5s" repeatCount="indefinite" path="M100 297 Q120 108 300 182 Q480 252 506 102"/></circle>
- </svg>
- <div class="pin a"><span>A</span><b>Gate 3</b></div>
- <div class="pin b"><span>B</span><b>Courier</b></div>
- <div class="pin c"><span>C</span><b>Depot</b></div>
- <span class="tag mapTag"><i></i> RELAY SIMULATION</span><div class="north">N<span>↑</span></div>
- <span class="tag mapBottom">03 DEVICES &nbsp; / &nbsp; 02 HOPS</span>
- </div>`;
+  return `<figure class="terrain" id="map" aria-label="Simulation of a volunteer carrying a QR code between Gate 3 and the supply depot">
+ <img class="venue" src="./venue.webp" alt="Event entrance and supply depot connected by a pedestrian lane">
+ <svg class="road" viewBox="0 0 600 400" aria-hidden="true"><path d="M138 272 L462 200" stroke="#4b5147" stroke-width="2.6" stroke-dasharray="6 7"/><g fill="#ff561a" stroke="white" stroke-width="3"><circle cx="138" cy="272" r="7"/><circle cx="462" cy="200" r="7"/></g></svg>
+ <div class="walker"><canvas aria-hidden="true"></canvas></div>
+ <figcaption><span class="trip">Gate 3</span><button class="motion" type="button">Pause</button></figcaption>
+ </figure>`;
 }

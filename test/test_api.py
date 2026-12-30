@@ -67,10 +67,12 @@ def test_ws(c):
     key = token()
     post(c, key)
     for origin, t in [("https://bad.invalid", key), ("http://testserver", token())]:
-        with pytest.raises(WebSocketDisconnect):
-            with c.websocket_connect("/api/watch", headers={"origin": origin}) as sock:
-                sock.send_text(t)
-                sock.receive_json()
+        with (
+            pytest.raises(WebSocketDisconnect),
+            c.websocket_connect("/api/watch", headers={"origin": origin}) as sock,
+        ):
+            sock.send_text(t)
+            sock.receive_json()
     with c.websocket_connect(
         "/api/watch", headers={"origin": "http://testserver"}
     ) as sock:

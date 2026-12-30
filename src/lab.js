@@ -16,10 +16,10 @@ export async function lab() {
     receipt;
   const root = $("app");
   if (location.hash !== "#lab") return () => {};
-  root.innerHTML = `<div class="title"><div><small>ISOLATED DEMO · NO SERVER</small><h1>Relay lab<span>.</span></h1></div><div class="actions"><button id="reset" class="outline">Reset</button><button class="primary" id="play">${icon("play")} Run demo</button></div></div>
- <div class="lab"><div>${map()}<div class="nodes">${labels.map((l, i) => `<div><small>0${i + 1} / ${l}</small><b id="summary${i}">No records</b><p id="count${i}"></p></div>`).join("")}</div></div>
+  root.innerHTML = `<div class="title"><div><h1>Relay lab<span>.</span></h1></div><div class="actions"><button id="reset" class="outline">Reset</button><button class="primary" id="play">${icon("play")} Run demo</button></div></div>
+ <div class="lab"><div>${map()}<div class="nodes">${labels.map((l, i) => `<div><small>${l}</small><b id="summary${i}">No records</b><p id="count${i}"></p></div>`).join("")}</div></div>
  <section class="panel labpanel"><small id="step"></small><h2 id="story"></h2><p id="explain"></p>
- <div class="raster"><canvas id="raster"></canvas><div><small>PACKET INSPECTOR</small><p id="evidence">Ready to generate a signed request.</p></div></div>
+ <div class="raster"><canvas id="raster"></canvas><div><small>QR verification</small><p id="evidence">Ready to generate a signed request.</p></div></div>
  <button id="advance" class="dark wide">Next step →</button><ol id="history"></ol></section></div>
  <p class="hint">Three temporary browser identities. Every handoff renders and decodes a real QR image in memory. No cameras or network calls. Sample records never enter your field desk.</p>`;
   const raster = $("raster");
@@ -39,8 +39,6 @@ export async function lab() {
       " new · " +
       data.length +
       " bytes";
-    $("map").dataset.leg = Math.min(from, to) + 1;
-    $("map").dataset.reverse = from > to ? "yes" : "no";
   };
   const record = (i, f) => {
     logs[i].set(f.id, f);
@@ -131,6 +129,8 @@ export async function lab() {
     ],
   ];
   function draw() {
+    $("map").dataset.step = step;
+    $("map").dataset.paused = "no";
     logs.forEach((log, i) => {
       const [c] = fold([...log.values()]);
       $("summary" + i).textContent = !c
@@ -151,7 +151,7 @@ export async function lab() {
           "From gate to depot",
           "See a request travel across three isolated devices and a conflicting pledge get resolved. Run the demo or step through it.",
         ];
-    $("step").textContent = "STEP " + step + " / " + steps.length;
+    $("step").textContent = "Step " + step + " of " + steps.length;
     $("story").textContent = title;
     $("explain").textContent = copy;
     $("history").innerHTML = steps
@@ -173,11 +173,12 @@ export async function lab() {
   };
   function reset() {
     stop();
+    delete $("map").dataset.paused;
     logs.forEach((l) => l.clear());
     step = 0;
     raster.width = 1;
     $("evidence").textContent = "Ready to generate a signed request.";
-    delete $("map").dataset.leg;
+
     draw();
   }
   async function next() {
@@ -187,6 +188,8 @@ export async function lab() {
       return;
     }
     busy = true;
+    const controls = [$("play"), $("advance"), $("reset")];
+    controls.forEach((b) => (b.disabled = true));
     try {
       await steps[step][2]();
       if (!active) return;
@@ -196,9 +199,13 @@ export async function lab() {
       if (playing) timer = setTimeout(next, 3200);
     } catch (e) {
       stop();
-      if (active) $("evidence").textContent = e.message;
+      if (active) {
+        draw();
+        $("evidence").textContent = e.message;
+      }
     } finally {
       busy = false;
+      controls.forEach((b) => (b.disabled = false));
     }
   }
   $("play").onclick = () => {
@@ -206,6 +213,13 @@ export async function lab() {
     if (playing) {
       stop();
       draw();
+      $("map").dataset.paused = "yes";
+      return;
+    }
+    if ($("map").dataset.paused === "yes") {
+      playing = true;
+      draw();
+      timer = setTimeout(next, 3200);
       return;
     }
     if (step === steps.length) reset();

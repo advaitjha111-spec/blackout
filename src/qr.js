@@ -7,6 +7,9 @@ export async function paint(canvas, text) {
     margin: 4,
     scale: Math.max(5, Math.floor(880 / (side + 8))),
   });
+  // Keep full resolution for decoding and download, let CSS size the preview.
+  canvas.style.removeProperty("width");
+  canvas.style.removeProperty("height");
 }
 export function decode(canvas) {
   const { width, height } = canvas;
@@ -30,6 +33,7 @@ export function capture(img) {
   return decode(canvas);
 }
 export async function scan(onPacket, fail) {
+  const v = document.querySelector("#camera");
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
     audio: false,
@@ -39,8 +43,7 @@ export async function scan(onPacket, fail) {
     clearTimeout(timer);
     stream.getTracks().forEach((t) => t.stop());
   };
-  const v = document.querySelector("#camera");
-  if (!v) {
+  if (!v?.isConnected || !v.closest("dialog")?.open) {
     stop();
     return stop;
   }

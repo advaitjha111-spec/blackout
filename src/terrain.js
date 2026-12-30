@@ -1,110 +1,228 @@
 import * as T from "three";
-// Procedural relief, drawn in screen coordinates so route labels stay anchored on resize.
-const vertexShader = `
-varying vec2 v;
-void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}
-`;
-const fragmentShader = `
-varying vec2 v;
-uniform float phase;
-uniform vec2 shift;
-uniform float ratio;
-float hash(vec2 q){
- vec3 z=fract(vec3(q.xyx)*.1031);
- z+=dot(z,z.yzx+33.33);
- return fract((z.x+z.y)*z.z);
-}
-float noise(vec2 q){
- vec2 a=floor(q),b=fract(q);b=b*b*(3.-2.*b);
- return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),mix(hash(a+vec2(0,1)),hash(a+vec2(1)),b.x),b.y);
-}
-float terrain(vec2 p){
- vec2 q=p*2.8+vec2(13.41,7.5);
- q+=.9*noise(q*1.25);
- float h=0.,gain=.56;
- for(int i=0;i<6;i++){
-  h+=gain*(1.-abs(2.*noise(q)-1.));q=mat2(1.63,-1.32,1.32,1.63)*q;gain*=.45;
- }
- float ridge=exp(-pow(abs(p.y-.54*p.x+.025)*3.25,2.));
- return h*(.25+.82*ridge);
-}
-void main(){
- vec2 p=(v-.5)*vec2(ratio,1.)+shift;
- float a=terrain(p);
- float slope=abs(dFdx(a))+abs(dFdy(a));
- float shade=clamp(.98+32.*dFdy(a)-20.*dFdx(a)-a*.32,.36,1.);
- vec3 pale=vec3(.93,.925,.89);
- vec3 col=mix(vec3(.22,.25,.245),pale,shade);
- float line=abs(fract(a*24.)-.5);
- float mask=1.-smoothstep(.015,.021+min(.43,slope*19.),line);
- col=mix(col,vec3(.21,.24,.21),mask*.40);
- float sweep=1.-smoothstep(.0,.018,abs(length(p-vec2(-.44,-.15))-phase*1.9));
- col+=vec3(.14,.065,.01)*sweep;
- col+=(hash(gl_FragCoord.xy)-.5)*.055;
- gl_FragColor=vec4(col,1.);
-}`;
-export function terrain(el) {
-  const canvas = el.querySelector("canvas");
-  let context;
-  try {
-    context = canvas.getContext("webgl2", { alpha: true, antialias: false });
-  } catch {}
-  if (!context) return () => {};
+
+// The camera matches the Blender orthographic view. Only the courier needs a
+// live WebGL surface; the buildings and their shadows are baked into venue.webp.
+function volunteer(canvas) {
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
+  if (!gl) return null;
   const renderer = new T.WebGLRenderer({
     canvas,
-    context,
+    context: gl,
     alpha: true,
-    antialias: false,
+    antialias: true,
   });
+  renderer.setSize(192, 192, false);
   const scene = new T.Scene(),
-    camera = new T.Camera();
-  const uniforms = {
-    phase: { value: 0 },
-    shift: { value: new T.Vector2() },
-    ratio: { value: 1 },
+    camera = new T.OrthographicCamera(-1.55, 1.55, 1.55, -1.55, 0.1, 50);
+  camera.position.set(0, 18, 22);
+  camera.lookAt(0, 0, 0);
+  const sun = new T.DirectionalLight(0xfff0d8, 2.55);
+  sun.position.set(-4, 7, 3);
+  scene.add(sun, new T.HemisphereLight(0xfffafa, 0xffdbb5, 1.68));
+  const root = new T.Group();
+  scene.add(root);
+  const skin = 0xb4663d,
+    hi = 0xff5309,
+    navy = 0x152331;
+  function piece(parent, color, x, y, z, w, h, d, round = false) {
+    const mesh = new T.Mesh(
+      round ? new T.SphereGeometry(0.5, 16, 12) : new T.BoxGeometry(),
+      new T.MeshStandardMaterial({ color }),
+    );
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, d);
+    parent.add(mesh);
+    return mesh;
+  }
+  piece(root, hi, 0, 0.16, 0, 0.54, 0.65, 0.37, true);
+  piece(root, 0xfffbd2, 0, 0.13, 0, 0.55, 0.085, 0.38, true);
+  piece(root, navy, 0, 0.17, -0.22, 0.42, 0.51, 0.23);
+  piece(root, 0xffbd36, 0, 0.18, -0.35, 0.31, 0.16, 0.03);
+  piece(root, skin, 0, 0.63, 0.04, 0.43, 0.48, 0.44, true);
+  piece(root, navy, 0, 0.73, -0.04, 0.47, 0.4, 0.45, true);
+  piece(root, hi, 0, 0.865, 0, 0.52, 0.26, 0.52, true);
+  piece(root, hi, 0, 0.82, 0.22, 0.48, 0.06, 0.3, true);
+  const limbs = [-1, 1].map((side) => {
+    const hip = new T.Group(),
+      arm = new T.Group(),
+      knee = new T.Group();
+    root.add(hip, arm);
+    hip.add(knee);
+    hip.position.set(side * 0.125, -0.1, 0);
+    knee.position.y = -0.38;
+    arm.position.set(side * 0.275, 0.37, 0);
+    piece(hip, navy, 0, -0.19, 0, 0.2, 0.43, 0.22, true);
+    piece(knee, navy, 0, -0.17, 0, 0.16, 0.4, 0.19, true);
+    piece(knee, 0x101318, 0, -0.36, 0.055, 0.2, 0.14, 0.33, true);
+    piece(arm, hi, 0, -0.13, 0, 0.18, 0.34, 0.2, true);
+    piece(arm, skin, 0, -0.36, 0.05, 0.14, 0.27, 0.16, true);
+    if (side === 1) {
+      piece(arm, navy, 0, -0.45, 0.14, 0.18, 0.26, 0.07);
+      piece(arm, 0xffffff, 0, -0.45, 0.18, 0.14, 0.21, 0.01);
+    }
+    return { side, hip, knee, arm };
+  });
+  return {
+    pose(stride, amount, rotation) {
+      root.rotation.y = rotation;
+      root.position.y = 0.035 * Math.cos(stride * 2) * amount;
+      for (const { side, hip, knee, arm } of limbs) {
+        hip.rotation.x = side * 0.57 * Math.sin(stride) * amount;
+        knee.rotation.x = 0.62 * Math.max(0, -side * Math.cos(stride)) * amount;
+        arm.rotation.x = -hip.rotation.x - 0.18;
+      }
+      renderer.render(scene, camera);
+    },
+    dispose() {
+      root.traverse((o) => {
+        if (o.isMesh) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
+      });
+      renderer.dispose();
+    },
   };
-  const material = new T.ShaderMaterial({
-    uniforms,
-    vertexShader,
-    fragmentShader,
-  });
-  const plane = new T.PlaneGeometry(2, 2);
-  const mesh = new T.Mesh(plane, material);
-  mesh.frustumCulled = false;
-  scene.add(mesh);
-  let timer = 0,
-    step = 0,
-    dx = 0,
-    dy = 0;
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function draw() {
-    if (!el.isConnected || document.hidden) return;
-    uniforms.phase.value = (step++ % 115) / 115;
-    uniforms.shift.value.lerp(new T.Vector2(dx, dy), 0.12);
-    renderer.render(scene, camera);
+}
+const smooth = (x) => x * x * (3 - 2 * x);
+export function terrain(el) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const actor = el.querySelector(".walker"),
+    label = el.querySelector(".trip"),
+    button = el.querySelector(".motion");
+  const lab = !!el.closest(".lab");
+  let model;
+  try {
+    model = volunteer(actor.querySelector("canvas"));
+  } catch {
+    /* CSS marker on devices without WebGL */
   }
-  const resize = new ResizeObserver(() => {
-    if (!el.clientWidth || !el.clientHeight) return;
-    const r = el.clientWidth / el.clientHeight;
-    uniforms.ratio.value = r;
-    const w = Math.min(1050, el.clientWidth * devicePixelRatio);
-    renderer.setSize(w, w / r, false);
-    draw();
-  });
-  resize.observe(el);
-  if (!still) {
-    timer = setInterval(draw, 75);
-    el.onpointermove = (e) => {
-      const b = el.getBoundingClientRect();
-      dx = ((e.clientX - b.left) / b.width - 0.5) * 0.047;
-      dy = ((e.clientY - b.top) / b.height - 0.5) * 0.037;
-    };
+  actor.classList.toggle("marker", !model);
+  let visible = false,
+    paused = reduced.matches && !lab,
+    frame = 0,
+    last = 0,
+    elapsed = 0,
+    from = 0,
+    to = 0,
+    pos = 0,
+    step = -1,
+    turn = 1.89,
+    phase = 0;
+  const stops = [0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1];
+  const titles = [
+    "At Gate 3",
+    "Request created",
+    "Request scanned",
+    "Taking request to depot",
+    "Duplicate ignored",
+    "Two separate offers",
+    "Comparing offers",
+    "Withdrawal shared",
+    "Returning to Gate 3",
+    "Receipt signed",
+    "Taking receipt to depot",
+  ];
+  function playLabel() {
+    button.textContent = paused ? "Play route" : "Pause";
+    button.setAttribute(
+      "aria-label",
+      paused ? "Play courier simulation" : "Pause courier simulation",
+    );
   }
+  function request() {
+    if (!frame && visible && !document.hidden)
+      frame = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    frame = 0;
+    if (!visible || document.hidden) return;
+    const dt = last ? Math.min(65, now - last) : 0;
+    last = now;
+    const old = pos;
+    let caption;
+    if (lab) {
+      const current = Number(el.dataset.step || 0);
+      if (step !== current) {
+        step = current;
+        from = old;
+        to = stops[step];
+        elapsed = 0;
+        if (!step) from = 0;
+      }
+      if (el.dataset.paused !== "yes") elapsed += dt;
+      pos =
+        from +
+        (to - from) * smooth(reduced.matches ? 1 : Math.min(1, elapsed / 1750));
+      caption = pos === to ? ["Gate 3", "Supply depot"][to] : titles[step];
+      if (stops[step] === stops[step - 1] || !step) caption = titles[step];
+    } else {
+      if (!paused) elapsed += dt;
+      const t = elapsed % 14400;
+      const back = t >= 7200,
+        u = t % 7200;
+      const a = smooth(Math.max(0, Math.min(1, (u - 1300) / 5400)));
+      pos = back ? 1 - a : a;
+      caption =
+        u < 1300
+          ? back
+            ? "Scanning the offer"
+            : "Scanning the request"
+          : u < 6700
+            ? back
+              ? "Returning with the offer"
+              : "Carrying the request"
+            : back
+              ? "At Gate 3"
+              : "At the depot";
+      turn = (back ? -1 : 1) * 1.89 * (2 * smooth(Math.min(1, u / 850)) - 1);
+    }
+    const delta = pos - old;
+    if (lab && Math.abs(delta) > 0.000001) turn = delta > 0 ? 1.89 : -1.25;
+    if (lab && !step) turn = 1.89;
+    phase += Math.abs(delta) * Math.PI * 16;
+    actor.style.left = 23 + 54 * pos + "%";
+    actor.style.top = 68 - 18 * pos + "%";
+    if (label.textContent !== caption) label.textContent = caption;
+    model?.pose(
+      phase,
+      Math.min(1, (Math.abs(delta) * 6200) / Math.max(dt, 1)),
+      turn,
+    );
+    if (lab ? pos !== to && el.dataset.paused !== "yes" : !paused) request();
+  }
+  button.hidden = lab;
+  playLabel();
+  button.onclick = () => {
+    paused = !paused;
+    playLabel();
+    last = 0;
+    request();
+  };
+  const view = new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    last = 0;
+    request();
+  });
+  view.observe(el);
+  const state = new MutationObserver(() => {
+    last = 0;
+    request();
+  });
+  state.observe(el, {
+    attributes: true,
+    attributeFilter: ["data-step", "data-paused"],
+  });
+  function resume() {
+    last = 0;
+    request();
+  }
+  document.addEventListener("visibilitychange", resume);
   return () => {
-    clearInterval(timer);
-    resize.disconnect();
-    plane.dispose();
-    material.dispose();
-    renderer.dispose();
+    cancelAnimationFrame(frame);
+    view.disconnect();
+    state.disconnect();
+    document.removeEventListener("visibilitychange", resume);
+    model?.dispose();
   };
 }
