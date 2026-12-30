@@ -20,9 +20,9 @@ A third phone can carry codes between the other two. Use **Show QR** and pass ea
 
 ## What the demo exercises
 
-Choose a warehouse offer, exchange QR records and try a duplicate or an edited packet. The interactive exercise uses four temporary signing identities. The warehouse can withdraw an overlapping offer and split its 150 blankets between two camps. Select a location on the Blender map to inspect its current information. A separate guided demo walks through a three-device handoff and receipt.
+Choose a warehouse offer, exchange QR records and try a duplicate or an edited packet. The interactive exercise uses four temporary signing identities. The warehouse can withdraw an overlapping offer and split its 150 blankets between two camps. Choose how to distribute the 30-blanket shortage and confirm each delivery independently. Select a location on the Blender map to inspect its current information. A separate guided demo walks through a three-device handoff and receipt.
 
-The fictional drill uses the field desk’s QR encoder, decoder, signature verification and record merging. No simulation data is saved to a real desk. The map does not track volunteers. On a real desk, suggestions match overlapping promises to open requests by normalized item label. Users must verify units, stock and current needs before withdrawing or replacing offers.
+The fictional drill uses the field desk’s QR encoder, decoder, signature verification and record merging. No simulation data is saved to a real desk. The map does not track volunteers. On a real desk, suggestions match overlapping promises to open requests by normalized item label. Users must verify units, stock and current needs before withdrawing or replacing offers. Review transfer signs the withdrawal and replacement offers in one local transaction. Scan every resulting QR at each offline desk. Partial scans can leave desks temporarily inconsistent.
 
 - **Offline** — a service worker caches the build. IndexedDB stores the device key and signed records. P-256 signatures bind the record to a key. Labels can be imitated, so check the identifier in person.
 - **Merge** — duplicate content IDs count once. Only the supplier can withdraw its offer and only the requester can sign its receipt. A receipt takes precedence if conflicting records arrive out of order.

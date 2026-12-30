@@ -30,9 +30,22 @@ export async function all() {
   const records = await transaction("facts", "readonly", (s) => s.getAll());
   return Promise.all(records.map(verify));
 }
-export async function save(list) {
+export async function save(list, expected) {
   return transaction("facts", "readwrite", (s) => {
-    for (const f of list) s.put(f.wire, f.id);
+    function write() {
+      for (const f of list) s.put(f.wire, f.id);
+    }
+    if (!expected) return write();
+    const request = s.getAllKeys();
+    request.onsuccess = () => {
+      const keys = new Set(request.result);
+      if (
+        keys.size !== expected.length ||
+        expected.some((f) => !keys.has(f.id))
+      )
+        return s.transaction.abort();
+      write();
+    };
   });
 }
 export async function clear() {

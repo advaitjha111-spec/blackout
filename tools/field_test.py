@@ -58,10 +58,10 @@ def review(chrome):
     click(t, ".motion")
     expect(t.locator(".motion")).to_have_text("Pause")
     expect(t.locator(".trip")).to_have_text("Carrying the camp request", timeout=15000)
-    click(t, ".intro .primary")
+    click(t, ".intro a[href='#desk']")
     expect(t.locator("#new")).to_be_visible()
     click(t, ".brand")
-    click(t, ".intro .outline")
+    click(t, ".intro a[href='#lab']")
     click(t, "#tourMode")
     click(t, "#play")
     expect(t.locator("#step")).to_have_text("Step 1 of 10")
@@ -105,14 +105,44 @@ def review(chrome):
             expect(t.locator("#checkResult")).to_contain_text("added 0 records")
             click(t, "#alter")
             expect(t.locator("#checkResult")).to_contain_text("Rejected")
+            allocation = t.locator("#allocation")
+            allocation.press("Home")
+            increments = {15: 6, 1: 0, 8: 3}[amount]
+            for _ in range(increments):
+                allocation.press("ArrowRight")
+            river_qty = 170 + 5 * increments
+            hill_qty = 270 - river_qty
+            expect(t.locator("#tradeoff")).to_contain_text(f"{river_qty} of 200")
+            if amount == 15:
+                shot(t, f"challenge{width}")
             click(t, "#redirect")
-            expect(t.locator("#balance")).to_have_text("Hill Camp still needs 30")
-            expect(t.locator("#siteInfo")).to_contain_text("gap is 30")
-            expect(t.locator("#summary0")).to_have_text("200 offered")
+            expect(t.locator("#balance")).to_have_text("0 of 270 received")
+            expect(t.locator("#siteInfo")).to_contain_text(f"gap is {100 - hill_qty}")
+            first, second = (
+                ("hillReceipt", "riverReceipt")
+                if amount == 1
+                else ("riverReceipt", "hillReceipt")
+            )
+            click(t, "#" + first)
+            expect(t.locator("#balance")).to_have_text(
+                f"{hill_qty if amount == 1 else river_qty} of 270 received"
+            )
+            click(t, "#" + second)
+            expect(t.locator("#balance")).to_have_text("270 received · 30 still needed")
+            expect(t.locator("#summary0")).to_have_text(f"{river_qty} received")
+            expect(t.locator("#summary1")).to_have_text(f"{hill_qty} received")
             click(t, "#again")
             expect(t.locator("#checkResult")).to_contain_text("added 0 records")
+            expect(t.locator("#balance")).to_have_text("270 received · 30 still needed")
             assert t.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        shot(t, f"challenge{width}")
+            if amount == 8:
+                shot(t, f"confirmed{width}")
+                click(t, "#fieldLink")
+                expect(t.locator("#setup")).to_be_visible()
+                click(t, 'nav a[href="#lab"]')
+                expect(t.locator("#compare")).to_be_visible()
+            else:
+                click(t, "#restart")
         click(t, "#tourMode")
         click(t, "#testMode")
         expect(t.locator("#proof")).to_be_hidden()
@@ -152,6 +182,66 @@ def review(chrome):
     print(
         "PASS guide, privacy, stock controls, all ten steps at both widths", flush=True
     )
+
+
+def transfer(chrome):
+    a, b, c = [
+        chrome.new_page(viewport={"width": 390, "height": 844}) for _ in range(3)
+    ]
+    for t in (a, b, c):
+        t.set_default_timeout(7000)
+        t.goto(BASE + "/#desk", timeout=90000)
+        expect(t.locator("#readyText")).to_have_text("Offline ready", timeout=30000)
+        t.context.set_offline(True)
+
+    def request(site):
+        click(a, "#new")
+        for k, v in {
+            "site": site,
+            "by": "Camp desk",
+            "item": "Blankets",
+            "qty": "12",
+        }.items():
+            a.locator("#" + k).fill(v)
+        click(a, "#request button")
+        return qr(a, site)
+
+    river = request("River")
+    for t, n in [(b, 8), (c, 9)]:
+        give(t, river)
+        click(t, "[data-act=offer]")
+        t.locator("#by").fill("Desk " + str(n))
+        t.locator("#qty").fill(str(n))
+        click(t, "#update button")
+        path = qr(t, "offer" + str(n))
+        give(a, path)
+    give(b, path)
+    give(b, request("Hill"))
+    click(b, "[data-act=move]")
+    click(b, "#transfer button")
+    expect(b.locator("#transfer")).to_be_visible()
+    shot(b, "transfer")
+    click(b, "#checkMove")
+    click(b, "#transfer button")
+    for i in range(3):
+        expect(b.locator("#position")).to_contain_text(f"{i + 1} of 3")
+        with b.expect_download() as d:
+            click(b, "#download")
+        path = out / f"split{i}.png"
+        d.value.save_as(path)
+        give(a, path)
+        if i < 2:
+            click(b, "#forward")
+    assert give(a, path) == "Already on this desk"
+    for t in (a, b):
+        t.reload()
+        for site, total in [("River", 12), ("Hill", 5)]:
+            expect(
+                t.locator(".supply").filter(has_text=site).locator(".numbers")
+            ).to_contain_text(f"{total} promised")
+    for t in (a, b, c):
+        t.close()
+    print("PASS offline transfer, partial replacement, replay and reload", flush=True)
 
 
 def run(chrome):
@@ -374,6 +464,7 @@ if __name__ == "__main__":
             channel="chrome" if sys.platform == "win32" else None
         )
         try:
+            transfer(browser)
             review(browser)
             run(browser)
         finally:

@@ -185,7 +185,9 @@ export function matches(cards, pub) {
         continue;
       const qty = Math.min(needed, spare);
       if (!result.has(source.id)) result.set(source.id, []);
-      result.get(source.id).push({ site: dest.site, qty });
+      result
+        .get(source.id)
+        .push({ destination: dest.id, site: dest.site, qty });
       available.set(dest.id, needed - qty);
       spare -= qty;
     }

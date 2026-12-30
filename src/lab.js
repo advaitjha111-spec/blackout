@@ -131,6 +131,9 @@ export async function lab() {
     ],
   ];
   function renderDesks(records, preview) {
+    root
+      .querySelectorAll(".nodes small")
+      .forEach((node, i) => (node.textContent = labels[i]));
     records.forEach((log, i) => {
       const [c] = fold([...log.values()]);
       $("summary" + i).textContent = !c
@@ -281,18 +284,28 @@ export async function lab() {
         ? `${gate.pledged} blankets promised, ${gate.arrived} received. Only this camp can sign for delivery.`
         : "Needs 200 blankets. No offers have reached the camp phone yet.",
       n === 11
-        ? `All 150 allocated. ${preview} for Hill Camp and ${150 - preview} for River Camp.`
+        ? `All 150 allocated. ${preview.pledged + preview.arrived} for Hill Camp and ${depot.pledged + depot.arrived} for River Camp.`
         : `${depot?.pledged ?? preview} of 150 blankets earmarked for River Camp. The local team tracks its own supply.`,
       n === 11
-        ? `${preview} promised out of 100. The remaining gap is ${100 - preview} blankets.`
+        ? `${preview.arrived} received, ${preview.pledged} promised. The remaining gap is ${preview.open} blankets.`
         : "Needs 100 blankets. No warehouse offer has reached this camp yet.",
     ];
     inspect();
     if (n === 11) {
+      const nodes = root.querySelectorAll(".nodes small");
+      nodes[1].textContent = "Hill Camp";
+      for (const [i, c] of [gate, preview].entries()) {
+        $("summary" + i).textContent = c.arrived + " received";
+        $("count" + i).textContent = c.pledged + " in transit";
+      }
       $("summary2").textContent = "150 allocated";
-      $("count2").textContent = preview + " to Hill Camp";
+      $("count2").textContent =
+        preview.pledged + preview.arrived + " to Hill Camp";
     }
     scene.dataset.step = n;
+    scene.dataset.complete = String(
+      n === 11 && gate.arrived + preview.arrived === 270,
+    );
     scene.dataset.paused = "no";
   });
   function mode(guided) {

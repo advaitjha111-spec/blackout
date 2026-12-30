@@ -188,6 +188,8 @@ export function terrain(el) {
     phase += Math.abs(delta) * Math.PI * 16;
     actor.style.left = (pos > 1 ? 77 + 3 * (pos - 1) : 23 + 54 * pos) + "%";
     actor.style.top = (pos > 1 ? 50 + 14 * (pos - 1) : 68 - 18 * pos) + "%";
+    if (lab && step === 11 && el.dataset.complete === "true")
+      caption = "Both receipts verified";
     if (label.textContent !== caption) label.textContent = caption;
     model?.pose(
       phase,

@@ -1427,3 +1427,75 @@ footer a {
     gap: 8px;
   }
 }
+#allocation {
+  accent-color: #13676b;
+  height: 44px;
+  padding: 0;
+  cursor: pointer;
+}
+#adjust label {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#tradeoff {
+  margin-bottom: 16px;
+}
+#tradeoff div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+  margin: 10px 0;
+}
+#tradeoff strong {
+  text-align: right;
+  color: #924008;
+}
+#tradeoff meter {
+  width: 100%;
+  grid-column: 1/-1;
+  height: 15px;
+}
+#tradeoff meter::-webkit-meter-optimum-value {
+  background: #126f69;
+}
+#proof .result {
+  margin-top: 0;
+}
+#restart {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#proof .actions button {
+  flex: 1 1 115px;
+}
+#challenge #checkResult {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+@media (max-width: 820px) {
+  .lab:has(#challenge:not([hidden])) {
+    display: flex;
+    flex-direction: column;
+  }
+  .lab:has(#challenge:not([hidden])) > * {
+    width: 100%;
+  }
+  #challenge {
+    order: -1;
+  }
+  #challenge label {
+    margin-top: 8px;
+  }
+  #challenge #plan p {
+    margin: 8px 0;
+  }
+  #challenge .split {
+    margin-bottom: 8px;
+  }
+  #tradeoff div {
+    font-size: 13px;
+  }
+}

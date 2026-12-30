@@ -72,7 +72,7 @@ test("matching caps suggestions at unfulfilled need and my unreceived offer", as
   const other = await sign(a, "Desk A", "need", "School", "Water", 9, 0, "");
   const list = [req, x, y, hill, other];
   assert.deepEqual(matches(fold(list), b.pub).get(req.id), [
-    { site: "Hill Camp", qty: 1 },
+    { destination: hill.id, site: "Hill Camp", qty: 1 },
   ]);
   assert.equal(matches(fold([...list, receipt]), b.pub).size, 0);
   assert.equal(matches(fold([...list, drop]), b.pub).size, 0);

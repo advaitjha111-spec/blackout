@@ -15,7 +15,7 @@ export const guide = `
 <h2>If the warehouse is further away</h2>
 <p>A relief team can save a request and use <b>Show QR</b> at the warehouse. Bring the updated codes back the same way. Scan each numbered code when there are multiple offers. Scanning the same one twice is safe.</p>
 <h2>What if two people offer too much?</h2>
-<p>Compare updated codes before dispatch. BLACKOUT flags excess supplies once the offers meet. Only the desk that made an offer can withdraw it. When your own offer overlaps, the desk checks for open requests with the same supply label at other camps. It suggests possible matches using local records. Verify units and current needs before changing an offer. A phone cannot see updates it hasn’t received.</p>
+<p>Compare updated codes before dispatch. BLACKOUT flags excess supplies once the offers meet. Only the desk that made an offer can withdraw it. When your own offer overlaps, the desk checks for open requests with the same supply label at other camps. It suggests possible matches using local records. Choose <b>Review transfer</b> on the supplying phone. Verify units, current needs and that stock has not left. Sign the revised offers, then scan every QR at each affected desk. A partial set can show the wrong total. A phone cannot see updates it hasn’t received.</p>
 <p>This is a prototype for routine supplies. Keep a backup plan for urgent needs. BLACKOUT cannot call for help or guarantee delivery.</p>
 <div class="actions"><a class="dark" href="#lab">Try the flood drill</a><a class="outline" href="#privacy">Privacy policy</a></div>
 </article>`;

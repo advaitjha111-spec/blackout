@@ -67,7 +67,7 @@ function home() {
  <section class="intro">
  <h1>Relief beyond<br>the <em>network.</em></h1>
  <p>When phone service fails, relief teams can carry supply requests on trips they already make. Scan a QR to see what’s promised and what actually arrived.</p>
- <div class="actions"><a href="#desk" class="primary">Open field desk ${icon("arrow")}</a><a href="#lab" class="outline">${icon("play")} Try the flood drill</a></div>
+ <div class="actions"><a href="#lab" class="primary">${icon("play")} Try the flood drill</a><a href="#desk" class="outline">Open field desk ${icon("arrow")}</a></div>
  </section>${map()}</div>
  <section class="drill">
  <div><h2>One camp gets too much. Another waits.</h2>
@@ -140,10 +140,10 @@ function setAlias() {
     };
   };
 }
-async function merge(list, remote = false) {
+async function merge(list, remote = false, expected) {
   const fresh = list.filter((f) => !events.some((e) => e.id === f.id));
   if (!fresh.length) return 0;
-  await save(fresh);
+  await save(fresh, expected);
   events = await all();
   changes?.postMessage("reload");
   if (!remote && $("findCamp")) {
@@ -194,17 +194,69 @@ function create() {
   };
 }
 const cardFor = (rid) => fold(events).find((f) => f.id === rid);
-function display(rid, focus) {
+function reviewTransfer(c, target) {
+  const snapshot = events;
+  const to = cardFor(target);
+  const match = matches(fold(events), id.pub)
+    .get(c.id)
+    ?.find((a) => a.destination === target);
+  if (!match) return fail("Needs changed. Review the desk again.");
+  let left = match.qty;
+  const rows = [];
+  for (const o of c.offers) {
+    if (!left) break;
+    if (o.pub !== id.pub || o.state !== "promised") continue;
+    const take = Math.min(left, o.qty);
+    rows.push({ o, keep: o.qty - take });
+    left -= take;
+  }
+  if (left) return fail("Insufficient available offers.");
+  show(
+    "Review transfer",
+    `<form id="transfer"><p>Redirect <b>${match.qty} × ${esc(c.item)}</b> to ${esc(to.site)} · ${finger(to)}</p>
+ <p>At ${esc(c.site)} · ${finger(c)}</p><ul>${rows.map(({ o, keep }) => `<li>Withdraw ${o.qty}${keep ? " and offer " + keep + " again" : ""}.</li>`).join("")}</ul>
+ <p>Signing updates this desk and any connected sync room. Offline desks need every QR. No delivery is recorded.</p>
+ <label><input style="width:auto" type="checkbox" required id="checkMove"> I checked both camps, units and stock. These supplies have not been dispatched.</label>
+ <button class="primary wide">Sign updated offers</button></form>`,
+  );
+  const form = $("transfer");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    e.submitter.disabled = true;
+    try {
+      const batch = [];
+      for (const { o, keep } of rows) {
+        batch.push(await sign(id, alias, "withdraw", c.id, o.id));
+        if (keep) batch.push(await sign(id, alias, "offer", c.id, keep));
+      }
+      batch.push(await sign(id, alias, "offer", to.id, match.qty));
+      if (!form.isConnected || !$("modal").open) return;
+      await merge(batch, false, snapshot);
+      if (form.isConnected && $("modal").open) display(c.id, null, batch);
+    } catch {
+      fail("Transfer not saved. Reload to check current offers and storage.");
+      e.submitter.disabled = false;
+    }
+  };
+}
+function display(rid, focus, batch) {
   const c = cardFor(rid);
   if (!c) return fail("This request is no longer stored.");
-  const list = frames(c, events);
+  const pages = batch
+    ? batch.map((f) => {
+        const card = cardFor(f.root);
+        const j = card.offers.findIndex((o) => o.id === (f.offer || f.id));
+        return { card, o: card.offers[j], wire: frames(card, events)[j] };
+      })
+    : frames(c, events).map((wire, j) => ({ card: c, o: c.offers[j], wire }));
+  const list = pages.map((p) => p.wire);
   let i = Math.max(
     0,
     c.offers.findIndex((o) => o.id === focus),
   );
   show(
-    "Pass this QR",
-    `<p><b>${c.qty} × ${esc(c.item)}</b> · ${esc(c.site)}</p>
+    batch ? "Share every update" : "Pass this QR",
+    `<p id="qrSite"></p>
  <canvas id="packet"></canvas>
  <div id="pages" class="bar"><button id="back" aria-label="Previous QR">←</button><small id="position" aria-live="polite"></small><button id="forward" aria-label="Next QR">→</button></div>
  <p id="caption"></p><p>Use <b>Field desk → Scan</b> on the next phone. Keep the entire white border visible.</p>
@@ -216,7 +268,8 @@ function display(rid, focus) {
     $("back").disabled = i === 0;
     $("forward").disabled = i === list.length - 1;
     $("position").textContent = "Scan each · " + (i + 1) + " of " + list.length;
-    const o = c.offers[i];
+    const { card, o } = pages[i];
+    $("qrSite").textContent = card.site + " · " + card.qty + " × " + card.item;
     $("caption").textContent = o
       ? o.desk + " · " + o.qty + " " + o.state
       : "Signed by " + c.desk + " · " + finger(c);
@@ -466,7 +519,7 @@ function card(c, alternatives) {
  <div class="progress"><i style="width:${Math.min(100, (c.arrived / c.qty) * 100)}%"></i><i style="width:${Math.min(100, (c.pledged / c.qty) * 100)}%"></i></div>
  <div class="numbers"><span>${c.open} open</span><span>${c.pledged} promised</span><span>${c.arrived} received</span></div>
  ${c.excess ? `<p class="warning">${c.excess} extra. Check with suppliers before dispatch. Only a supplier can withdraw its own offer.</p>` : ""}
- ${alternatives ? `<div class="alternative"><b>Other camps need this supply</b><ul>${alternatives.map((a) => `<li>${esc(a.site)} could use ${a.qty} from your offer.</li>`).join("")}</ul>Verify stock, units and current needs first. Withdraw your original offer and sign any replacement offers separately. No supplies have moved.</div>` : ""}
+ ${alternatives ? `<div class="alternative"><b>Other camps need this supply</b><ul>${alternatives.map((a) => `<li>${esc(a.site)} could use ${a.qty} from your offer. <button class="outline" data-act="move" data-to="${a.destination}">Review transfer</button></li>`).join("")}</ul>Verify stock, units and current needs first. No supplies have moved.</div>` : ""}
  ${c.offers.map((o) => `<div class="entry"><div><b>${o.qty} ${o.state}</b>${owner(o)}</div>${o.state === "promised" ? (mine ? `<button class="outline" data-act="received" data-offer="${o.id}">Received</button>` : o.pub === id.pub ? `<button class="outline" data-act="withdraw" data-offer="${o.id}">Withdraw</button>` : "") : ""}</div>`).join("")}
  ${c.excess ? "" : `<p class="nextAction">${next}</p>`}
  <div class="actions"><button class="dark" data-act="show">${icon("qr")} Show QR</button>
@@ -524,6 +577,7 @@ function desk() {
     if (!b) return;
     const c = cardFor(b.closest("article").dataset.id);
     if (b.dataset.act === "show") display(c.id);
+    else if (b.dataset.act === "move") reviewTransfer(c, b.dataset.to);
     else
       action(
         c,
