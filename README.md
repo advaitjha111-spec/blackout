@@ -1,5 +1,7 @@
 # BLACKOUT
 
+[Watch the 90-second demo](https://blackout-relay.onrender.com/demo.mp4) | [Try BLACKOUT](https://blackout-relay.onrender.com/) | [Build and AI disclosure](BUILD.md)
+
 During a communications outage, a relief camp needs 200 blankets. A local team has offered 120. Across the river, a warehouse still sees the original request. How can both teams compare offers before dispatch?
 
 BLACKOUT is an offline prototype for coordinating routine supplies on existing relief trips. It cannot send rescue alerts, establish safe routes or guarantee that goods arrive. Set it up before losing network access.
@@ -7,6 +9,24 @@ BLACKOUT is an offline prototype for coordinating routine supplies on existing r
 [Open the field desk](https://blackout-relay.onrender.com/#desk) · [Run the simulation](https://blackout-relay.onrender.com/#lab) · [Privacy policy](https://blackout-relay.onrender.com/#privacy)
 
 ![River Camp, Hill Camp and the warehouse in a fictional flood drill](public/venue.webp)
+
+## What happened in three outage trials
+
+We loaded the deployed app in three isolated Chrome sessions on one computer, cut their network access and exchanged signed QR images. All three runs produced the same outcome.
+
+| Decision | Observed result |
+| --- | --- |
+| Compare offers | River needed 200. Offers of 120 and 150 exposed an overlap of **70 blankets**. |
+| Revise the split | The warehouse redirected 70 to Hill, leaving River with 200 promised. |
+| Count the delivery | Hill recorded 60 received against a need of 100. **40 remained open**. |
+| Check a missed receipt | Shift codes differed. Importing the same receipt twice added zero duplicates. |
+| Restore connectivity | After encrypted sync, all three desks agreed on **eight records**. |
+
+The [AI-narrated walkthrough](public/demo.mp4) uses browser footage and trial screenshots. The quantities are fictional. Physical phone scans and field outcomes remain untested.
+
+[Trial data](docs/browser-trials.json) | [Phone test plan](PHONE-TEST.md) | [Pitch and judge questions](PITCH.md)
+
+To reproduce the exercise after local setup, run `python tools/outage_test.py http://127.0.0.1:8328 3` with the server listening on port 8328. Results go to `artifacts/proof/results.json`.
 
 ## Automatic sync with a nearby desk
 

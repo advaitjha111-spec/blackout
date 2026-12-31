@@ -6,4 +6,5 @@ artifacts
 .env*
 *.log
 *.mp4
+!public/demo.mp4
 __pycache__

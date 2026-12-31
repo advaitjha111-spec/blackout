@@ -1,0 +1,38 @@
+{
+  "base": "https://blackout-relay.onrender.com",
+  "runs": [
+    {
+      "run": 1,
+      "desks": 3,
+      "extra_detected": 70,
+      "promises_redirected": 70,
+      "hill_open": 40,
+      "duplicate_added": 0,
+      "records_each": 8,
+      "matching_desks": 3,
+      "connect_seconds": 1.9
+    },
+    {
+      "run": 2,
+      "desks": 3,
+      "extra_detected": 70,
+      "promises_redirected": 70,
+      "hill_open": 40,
+      "duplicate_added": 0,
+      "records_each": 8,
+      "matching_desks": 3,
+      "connect_seconds": 1.27
+    },
+    {
+      "run": 3,
+      "desks": 3,
+      "extra_detected": 70,
+      "promises_redirected": 70,
+      "hill_open": 40,
+      "duplicate_added": 0,
+      "records_each": 8,
+      "matching_desks": 3,
+      "connect_seconds": 1.8
+    }
+  ]
+}

@@ -42,6 +42,7 @@ self.addEventListener('message',event=>{
 });
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
+ if(url.pathname==='/demo.mp4')return;
  if(event.request.method!=='GET'||!url.href.startsWith(self.registration.scope))return;
  const file=event.request.mode==='navigate'?'index.html':url.href.slice(self.registration.scope.length);
  if(!files.includes(file))return;

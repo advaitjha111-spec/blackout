@@ -9,4 +9,5 @@ artifacts/
 *.log
 *.webm
 *.mp4
+!public/demo.mp4
 *.db
